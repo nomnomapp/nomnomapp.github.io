@@ -1149,6 +1149,7 @@ button, .btn { min-height: 44px; }
       sb.rpc("popular_stats", { p_city: a.p_city, p_days: 30, p_area: a.p_area }),
       sb.rpc("recent_reviews", { p_city: a.p_city, p_area: a.p_area, p_limit: 8 })
     ]);
+    if (JSON.stringify(discArgs()) !== JSON.stringify(a)) return; // the filter changed while this was loading
     disc.err = !!(st.error || rv.error);
     if (!st.error) disc.stats = st.data;
     if (!rv.error) disc.reviews = rv.data;
@@ -1355,6 +1356,7 @@ button, .btn { min-height: 44px; }
     const a = discArgs();
     if ((discScope() === "area" && !a.p_area) || (discScope() !== "all" && !hasCity())) { valueData = null; return renderValue(); }
     const { data, error } = await sb.rpc("value_stats", { p_city: a.p_city, p_area: a.p_area, p_days: 30, p_min_users: DEAL.minUsers });
+    if (JSON.stringify(discArgs()) !== JSON.stringify(a)) return;
     valueData = error ? { error: true } : data; renderValue();
   }
   function renderValue() {
