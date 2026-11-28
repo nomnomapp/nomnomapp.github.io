@@ -1,4 +1,4 @@
-// Privacy and moderation tests: loads schema.sql and every migration (002 to 007) into an in-memory Postgres (PGlite),
+// Privacy and moderation tests: loads schema.sql and every migration (002 to 008) into an in-memory Postgres (PGlite),
 // then checks the thresholds, what the public functions return, what the anon role can reach, and review reports.
 // Run: npm test
 import { PGlite } from "@electric-sql/pglite";
@@ -18,8 +18,8 @@ await db.exec(`create schema auth; create table auth.users (id uuid primary key,
   grant execute on function auth.uid() to anon, authenticated;
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-for (const f of ["schema.sql", "migrations/002_find_a_deal.sql", "migrations/003_spending.sql", "migrations/004_privacy_hardening.sql", "migrations/005_review_moderation.sql", "migrations/006_review_fixes.sql", "migrations/007_recency_midnight_fix.sql"]) await db.exec(read(f));
-for (const f of ["migrations/004_privacy_hardening.sql", "migrations/005_review_moderation.sql", "migrations/006_review_fixes.sql", "migrations/007_recency_midnight_fix.sql"]) await db.exec(read(f));   // safe to run twice
+for (const f of ["schema.sql", "migrations/002_find_a_deal.sql", "migrations/003_spending.sql", "migrations/004_privacy_hardening.sql", "migrations/005_review_moderation.sql", "migrations/006_review_fixes.sql", "migrations/007_recency_midnight_fix.sql", "migrations/008_discover_member_prices.sql"]) await db.exec(read(f));
+for (const f of ["migrations/004_privacy_hardening.sql", "migrations/005_review_moderation.sql", "migrations/006_review_fixes.sql", "migrations/007_recency_midnight_fix.sql", "migrations/008_discover_member_prices.sql"]) await db.exec(read(f));   // safe to run twice
 const U = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, "0")}`;
 for (let i = 1; i <= 14; i++) await db.query("insert into auth.users values ($1)", [U(i)]);
 const q = async (sql, args) => (await db.query(sql, args)).rows;
@@ -150,6 +150,12 @@ const val = (await q("select value_stats('Bengaluru', null, 30) as v"))[0].v;
 ok("value: no timestamps, no coupon restaurant, only well-evidenced restaurants", !/\d{4}-\d{2}-\d{2}T/.test(JSON.stringify(val)) && !JSON.stringify(val).includes("Restaurant D") && val.cheapest_for_popular.every(x => x.restaurant_contributors >= 3), val.cheapest_for_popular);
 ok("value: a restaurant with 2 people never appears", !JSON.stringify(val).includes("Restaurant B") && !JSON.stringify(val).includes("Restaurant G"), 0);
 const noPeople = (await q("select value_stats('Nowhere', null, 30) as v"))[0].v;
+const vNon = (await q("select value_stats('Bengaluru', null, 30) as v"))[0].v.cheapest_for_popular.find(x => /veg roll/i.test(x.dish));
+const vMem = (await q("select value_stats('Bengaluru', null, 30, 3, '{Swiggy}') as v"))[0].v.cheapest_for_popular.find(x => /veg roll/i.test(x.dish));
+ok("value: non-member prices by default (Veg Roll ₹350)", vNon && +vNon.median === 350, vNon);
+ok("value: with a Swiggy One membership, Swiggy uses member prices only (₹150)", vMem && +vMem.median === 150 && vMem.app === "Swiggy", vMem);
+const overloads = (await q("select count(*)::int as n from pg_proc where proname = 'value_stats'"))[0].n;
+ok("value_stats has exactly one version (no ambiguous overloads)", overloads === 1, overloads);
 ok("value: empty place → no counts", noPeople.observations === null && noPeople.comparisons === null, noPeople);
 
 // ---- suggestions
@@ -183,7 +189,7 @@ const before = (await q("select count(*)::int as n from comparisons"))[0].n;
 await as("authenticated", U(14), () => db.query("delete from comparisons"));
 ok("…and can't delete anyone else's rows", before > 30 && (await q("select count(*)::int as n from comparisons"))[0].n === before, before);
 const fn = async (sig, role) => (await q(`select has_function_privilege('${role}', '${sig}', 'execute') as v`))[0].v;
-ok("anon can call the public aggregate functions", await fn("public.popular_stats(text,integer,text)", "anon") && await fn("public.find_deals(text,text,text,text,integer,integer,text[],integer,integer,integer,integer)", "anon") && await fn("public.value_stats(text,text,integer,integer)", "anon") && await fn("public.recent_reviews(text,text,integer)", "anon") && await fn("public.name_suggestions(text,text,text)", "anon"), 0);
+ok("anon can call the public aggregate functions", await fn("public.popular_stats(text,integer,text)", "anon") && await fn("public.find_deals(text,text,text,text,integer,integer,text[],integer,integer,integer,integer)", "anon") && await fn("public.value_stats(text,text,integer,integer,text[])", "anon") && await fn("public.recent_reviews(text,text,integer)", "anon") && await fn("public.name_suggestions(text,text,text)", "anon"), 0);
 ok("anon and signed-in users cannot call internal or operator functions",
   !(await fn("public.deal_observations(text,text,integer)", "anon")) && !(await fn("public.moderate_review(text)", "anon")) && !(await fn("public.moderate_review(text)", "authenticated"))
   && !(await fn("public.restore_review(uuid)", "authenticated")) && !(await fn("public.restore_review(uuid)", "anon")) && !(await fn("public.pending_reviews()", "authenticated")), 0);
