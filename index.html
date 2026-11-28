@@ -5,212 +5,266 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nom Nom</title>
 <meta name="description" content="Compare food delivery prices across Swiggy, Zomato, magicpin and more, and see what people near you are eating.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
 <style>
-/* Layout: compact single column, three tabs; grouped iOS-style lists; the ranked price strip is the signature. */
+/* Technical editorial: paper ground, hairline rules, serif headlines, mono figures, one accent.
+   Layout: a ledger. Mobile is one column; from 900px each tab becomes an asymmetric 7/5 split. */
 :root {
-  --ground: #F2F2F5; --surface: #FFFFFF; --ink: #111114; --ink-2: #5E5E66; --hair: rgba(60,60,67,.18);
-  --fill: #EDEDF1; --tint: #0A5FD1; --save: #157A3E; --save-soft: #E3F3E8; --warn: #9A5B00; --danger: #C62828; --star: #E39A00;
-  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, system-ui, sans-serif;
-  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, system-ui, sans-serif;
-  --r: 12px; color-scheme: light;
+  --bg: #F8F7F4; --surface: #FFFFFF; --ink: #141413; --ink-2: #6B6A65; --line: #E5E3DC; --accent: #D94E28;
+  /* aliases kept for the script's inline styles */
+  --ground: var(--bg); --hair: var(--line); --fill: var(--line); --tint: var(--ink); --save: var(--accent); --warn: var(--accent); --danger: var(--accent); --star: var(--accent);
+  --serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --sans: "Plus Jakarta Sans", -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --gap-section: 56px;
+  color-scheme: light;
 }
-@media (prefers-color-scheme: dark) { :root {
-  --ground: #000000; --surface: #1C1C1E; --ink: #F2F2F7; --ink-2: #A1A1AA; --hair: rgba(84,84,88,.6);
-  --fill: #2C2C2E; --tint: #4C9BFF; --save: #3DD17A; --save-soft: rgba(61,209,122,.14); --warn: #FFB340; --danger: #FF6B6B; --star: #FFC145; color-scheme: dark;
-} }
+@media (min-width: 900px) { :root { --gap-section: 120px; } }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { background: var(--ground); }
+html { background: var(--bg); }
 body {
-  margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.35 var(--font); -webkit-font-smoothing: antialiased;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-top: calc(env(safe-area-inset-top, 0px) + 10px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 40px);
+  margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased;
+  padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px));
+  padding-top: calc(env(safe-area-inset-top, 0px) + 20px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 40px);
 }
-.wrap { max-width: 560px; margin: 0 auto; display: grid; gap: 14px; }
-.bar { display: flex; align-items: center; gap: 8px; min-height: 40px; }
-.brand { font: 800 22px/1 var(--font-display); letter-spacing: -.02em; margin-right: auto; }
-.brand span { color: var(--save); }
-.avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--tint); color: #fff; display: inline-grid; place-items: center; font: 600 14px/1 var(--font); }
-h1 { font: 700 26px/1.15 var(--font-display); letter-spacing: -.02em; margin: 0; }
-section { display: grid; gap: 6px; }
-.cap { font-size: 12px; color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; padding-left: 14px; margin: 0; display: flex; justify-content: space-between; padding-right: 14px; }
-.foot { font-size: 12px; color: var(--ink-2); padding-inline: 14px; margin: 0; }
-.group { background: var(--surface); border-radius: var(--r); overflow: hidden; }
-.row { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 14px; position: relative; }
-.row + .row::before, .sep::before, .toggle + .toggle::before, .acc + .acc::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; border-top: .5px solid var(--hair); }
-.sep { position: relative; }
-.row label { flex: 0 0 auto; min-width: 84px; font-size: 15px; }
-.row input, .row select { flex: 1; min-width: 0; font: inherit; color: var(--ink); background: transparent; border: 0; text-align: right; padding: 6px 0; outline: none; }
-.row select { appearance: none; -webkit-appearance: none; cursor: pointer; color: var(--tint); }
-.row input::placeholder { color: var(--ink-2); opacity: .7; }
-.row:focus-within { background: color-mix(in srgb, var(--tint) 6%, transparent); }
+a { color: inherit; }
+.page { max-width: 1120px; margin: 0 auto; }
+.label, .cap, .tag, .lbl, .meta, .counter, .status, .foot {
+  font: 500 11px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); margin: 0;
+}
+.status.err, .msg.err { color: var(--accent); }
+.num, .amt, .tot, .rank, .ct, input[inputmode="decimal"] { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+h1, h2, .serif { font-family: var(--serif); font-weight: 400; letter-spacing: -.02em; margin: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Masthead */
+.mast { display: grid; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--ink); }
+.mast-top { display: flex; align-items: flex-end; gap: 16px; }
+.brand { font: 400 56px/.9 var(--serif); letter-spacing: -.02em; margin-right: auto; text-decoration: none; }
+.brand em { font-style: italic; color: var(--accent); }
+.mast-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px 24px; }
+.avatar { width: 32px; height: 32px; border: 1px solid var(--ink); border-radius: 2px; display: inline-grid; place-items: center; font: 500 13px/1 var(--mono); }
+.tabs { display: flex; gap: 28px; }
+.tabs button { background: none; border: 0; border-radius: 0; padding: 4px 0; min-height: 32px; font: 500 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); cursor: pointer; border-bottom: 2px solid transparent; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.colophon { margin-top: var(--gap-section); padding-top: 16px; border-top: 1px solid var(--line); display: grid; gap: 6px; max-width: 62ch; }
+
+/* Views */
+.view { margin-top: 40px; }
+@media (min-width: 900px) { .view { margin-top: 64px; } }
+.split { display: grid; gap: 48px; }
+@media (min-width: 900px) {
+  .split { grid-template-columns: 7fr 5fr; column-gap: 72px; row-gap: 64px; align-items: start; }
+  .compare { grid-template-areas: "order result" "bills result"; }
+  .compare .a-order { grid-area: order; } .compare .a-result { grid-area: result; position: sticky; top: 24px; } .compare .a-bills { grid-area: bills; }
+  .disc { grid-template-areas: "scope scope" "eat figs" "rev figs"; }
+  .disc .a-scope { grid-area: scope; } .disc .a-eat { grid-area: eat; } .disc .a-figs { grid-area: figs; } .disc .a-rev { grid-area: rev; }
+  .hist-split { grid-template-columns: 4fr 8fr; }
+}
+section, .block { display: grid; gap: 14px; align-content: start; }
+.head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--ink); }
+.head h2 { font-size: 30px; line-height: 1; }
+.foot { text-transform: none; letter-spacing: 0; font: 400 13px/1.5 var(--sans); max-width: 60ch; }
+
+/* Ledger rows */
+.group { background: var(--surface); border: 1px solid var(--line); border-radius: 2px; }
+.row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 16px; position: relative; }
+.row + .row, .sep, .acc + .acc, .toggle + .toggle { border-top: 1px solid var(--line); }
+.row label { flex: 0 0 auto; min-width: 104px; font: 500 11px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
+.row input, .row select { flex: 1; min-width: 0; font: 400 15px var(--sans); color: var(--ink); background: transparent; border: 0; text-align: right; padding: 10px 0; outline: none; border-radius: 0; }
+.row input[inputmode="decimal"] { font: 400 14px var(--mono); }
+.row select { appearance: none; -webkit-appearance: none; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
+.row input::placeholder { color: var(--ink-2); opacity: .6; }
+.row:focus-within { box-shadow: inset 2px 0 0 var(--accent); }
 .two { display: grid; grid-template-columns: 1fr 1fr; }
-.two .row + .row::before { left: 0; top: 8px; bottom: 8px; right: auto; border-top: 0; border-left: .5px solid var(--hair); }
-.two .row label { min-width: 0; }
+.two .row + .row { border-top: 0; border-left: 1px solid var(--line); }
+@media (max-width: 480px) { .two { grid-template-columns: 1fr; } .two .row + .row { border-left: 0; border-top: 1px solid var(--line); } .brand { font-size: 44px; } }
+
+/* Buttons */
 button, .btn {
-  font: 500 14px/1 var(--font); border: 0; border-radius: 999px; padding: 0 14px; min-height: 34px;
+  font: 500 13px/1 var(--sans); border: 1px solid var(--ink); border-radius: 2px; padding: 0 14px; min-height: 38px;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
-  background: var(--fill); color: var(--tint); text-decoration: none; white-space: nowrap;
+  background: transparent; color: var(--ink); text-decoration: none; white-space: nowrap;
 }
-button:disabled { opacity: .45; cursor: default; }
-:focus-visible { outline: 3px solid color-mix(in srgb, var(--tint) 55%, transparent); outline-offset: 2px; }
-.primary { background: var(--tint) !important; color: #fff !important; }
-.quiet { background: transparent !important; padding: 0 6px; }
-.wide { width: 100%; min-height: 46px; font-size: 16px; }
-.danger { color: var(--danger) !important; }
-.tag { font-size: 12px; color: var(--ink-2); }
-.tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--fill); border-radius: 10px; padding: 2px; }
-.tabs button { background: transparent; color: var(--ink); min-height: 32px; border-radius: 8px; font-size: 14px; }
-.tabs button[aria-selected="true"] { background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.15); font-weight: 600; }
-.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--fill); border-radius: 9px; padding: 2px; }
-.seg button { background: transparent; color: var(--ink); min-height: 28px; border-radius: 7px; font-size: 13px; }
-.seg button[aria-pressed="true"] { background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.15); font-weight: 600; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px; }
-.chip { font: 500 14px/1 var(--font); min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--hair); background: transparent; color: var(--ink-2); }
-.chip[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+button:hover, .btn:hover { background: var(--bg); }
+button:disabled { opacity: .35; cursor: default; }
+.primary { background: var(--accent) !important; border-color: var(--accent) !important; color: #fff !important; }
+.quiet { border-color: transparent !important; background: transparent !important; padding: 0 4px; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.wide { width: 100%; min-height: 46px; font-size: 15px; }
+.danger { color: var(--accent) !important; }
+.seg { display: flex; flex-wrap: wrap; border: 1px solid var(--ink); border-radius: 2px; width: fit-content; max-width: 100%; }
+.seg button { border: 0; border-radius: 0; min-height: 34px; font: 500 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+.seg button + button { border-left: 1px solid var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.chips, .pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips { padding: 14px 16px; }
+.chip, .pick button { min-height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 2px; background: transparent; color: var(--ink-2); font: 500 12px/1 var(--sans); }
+.chip[aria-pressed="true"], .pick button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+.pick button { font-family: var(--mono); font-size: 12px; }
+
 /* Result */
-.winner { padding: 14px 14px 4px; display: grid; gap: 2px; }
-.winner .eyebrow { font-size: 12px; font-weight: 600; color: var(--save); }
-.winner .big { font: 700 32px/1.1 var(--font-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.winner .big small { font: 600 17px/1 var(--font); color: var(--ink-2); letter-spacing: 0; margin-left: 6px; }
-.winner .note { color: var(--ink-2); font-size: 14px; }
-.winner .hint { color: var(--warn); font-size: 14px; }
-.winner .fair { font-size: 14px; }
-.winner.empty .big { font-size: 18px; color: var(--ink-2); }
-.strip { display: grid; gap: 7px; padding: 10px 14px; }
-.bar-row { display: grid; grid-template-columns: 84px 1fr auto; align-items: center; gap: 10px; font-size: 14px; }
+.result { background: var(--surface); border: 1px solid var(--ink); border-radius: 2px; }
+.winner { padding: 20px 20px 8px; display: grid; gap: 6px; }
+.winner .eyebrow { font: 500 11px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
+.winner .big { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; }
+.winner .big .app { font: 400 52px/.95 var(--serif); letter-spacing: -.02em; }
+.winner .big .price { font: 500 26px/1 var(--mono); color: var(--accent); }
+.winner .note, .winner .hint, .winner .fair { font-size: 14px; color: var(--ink-2); max-width: 46ch; }
+.winner .hint, .winner .fair b { color: var(--ink); }
+.winner.empty .big .app { font-size: 30px; color: var(--ink-2); }
+.strip { display: grid; gap: 10px; padding: 12px 20px 16px; }
+.bar-row { display: grid; grid-template-columns: 96px 1fr 64px; align-items: center; gap: 12px; font-size: 13px; }
 .bar-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.track { height: 8px; background: var(--fill); border-radius: 4px; overflow: hidden; display: block; }
-.fillbar { display: block; height: 100%; background: var(--ink-2); opacity: .45; border-radius: 4px; transition: width .35s ease; }
-.bar-row.best .fillbar { background: var(--save); opacity: 1; }
-.bar-row.best .amt { color: var(--save); font-weight: 600; }
-.amt { font-variant-numeric: tabular-nums; min-width: 56px; text-align: right; }
-.bar-row.none .amt { color: var(--ink-2); }
-.actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; padding: 2px 14px 12px; }
+.track { height: 1px; background: var(--line); display: block; position: relative; }
+.fillbar { display: block; height: 3px; margin-top: -1px; background: var(--ink); transition: width .35s ease; }
+.bar-row.best .fillbar { background: var(--accent); }
+.bar-row.best .amt, .bar-row.best .name { color: var(--accent); }
+.amt { text-align: right; font-size: 13px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; padding: 14px 20px 18px; border-top: 1px solid var(--line); }
 .actions .tag { margin-right: auto; }
-/* App bills as an accordion */
-.acc { position: relative; }
-.acc-head { width: 100%; display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 14px; background: transparent; border-radius: 0; color: var(--ink); font-size: 16px; font-weight: 500; }
+.order-panel { padding: 16px 20px 20px; display: grid; gap: 14px; }
+.banner { display: flex; gap: 12px; align-items: center; justify-content: space-between; border: 1px dashed var(--ink-2); border-radius: 2px; padding: 8px 8px 8px 14px; font-size: 13px; color: var(--ink-2); }
+
+/* Bills */
+.acc-head { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; background: transparent; border: 0; border-radius: 0; color: var(--ink); font: 500 15px var(--sans); }
 .acc-head .nm { margin-right: auto; text-align: left; }
-.acc-head .tot { font-variant-numeric: tabular-nums; font-weight: 600; }
-.acc-head .tot.best { color: var(--save); }
-.acc-head .tot.empty { color: var(--ink-2); font-weight: 400; font-size: 14px; }
-.chev { color: var(--ink-2); transition: transform .2s; font-size: 13px; }
+.acc-head .tot { font-size: 14px; }
+.acc-head .tot.best { color: var(--accent); }
+.acc-head .tot.empty { color: var(--ink-2); font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+.chev { color: var(--ink-2); transition: transform .2s; font-family: var(--mono); }
 .acc[open] .chev { transform: rotate(90deg); }
+.acc[open] { background: var(--bg); }
 .acc-body { padding-bottom: 8px; }
-.acc-body .row label { color: var(--ink-2); font-size: 14px; }
-.acc-body .row { min-height: 40px; }
-.pill { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: var(--save-soft); color: var(--save); }
-.filler { padding: 8px 14px 4px; display: grid; gap: 6px; }
-.btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-textarea { width: 100%; min-height: 76px; font: 14px/1.4 var(--font); color: var(--ink); background: var(--fill); border: 0; border-radius: 10px; padding: 8px 10px; resize: vertical; }
-.status { font-size: 12px; color: var(--ink-2); }
-.status.err { color: var(--warn); }
-.banner { display: flex; gap: 10px; align-items: center; justify-content: space-between; background: var(--surface); border-radius: var(--r); padding: 8px 8px 8px 14px; font-size: 13px; color: var(--ink-2); }
-details.more > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; font-size: 15px; }
+.acc-body .row { background: var(--surface); margin: 0 16px; padding: 0 12px; border: 1px solid var(--line); border-bottom: 0; }
+.acc-body .row:last-of-type { border-bottom: 1px solid var(--line); }
+.pill { font: 500 10px/1 var(--mono); text-transform: uppercase; letter-spacing: .08em; padding: 4px 6px; border: 1px solid var(--accent); border-radius: 2px; color: var(--accent); }
+.filler { padding: 12px 16px 6px; display: grid; gap: 8px; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+textarea { width: 100%; min-height: 84px; font: 400 14px/1.5 var(--sans); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 2px; padding: 10px 12px; resize: vertical; }
+textarea:focus { border-color: var(--ink); outline: none; }
+details.more > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 16px; font: 500 14px var(--sans); }
 details.more > summary::-webkit-details-marker { display: none; }
 details.more > summary .chev { margin-left: auto; }
 details.more[open] > summary .chev { transform: rotate(90deg); }
-.add { display: grid; grid-template-columns: 1fr auto; gap: 6px; padding: 10px 14px; }
-.field { font: inherit; color: var(--ink); background: var(--fill); border: 0; border-radius: 10px; padding: 8px 12px; min-width: 0; min-height: 42px; width: 100%; }
-.toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 4px 14px; position: relative; cursor: pointer; font-size: 15px; }
-.toggle input { appearance: none; -webkit-appearance: none; width: 46px; height: 28px; border-radius: 14px; background: var(--fill); position: relative; cursor: pointer; flex: none; transition: background .2s; margin: 0; }
-.toggle input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.2); transition: transform .2s; }
-.toggle input:checked { background: var(--save); }
-.toggle input:checked::after { transform: translateX(18px); }
-/* Ordering, stars, reviews */
-.order-panel { padding: 10px 14px 12px; display: grid; gap: 10px; }
-.lbl { font-size: 12px; color: var(--ink-2); }
-.pick { display: flex; flex-wrap: wrap; gap: 6px; }
-.pick button { background: transparent; border: 1px solid var(--hair); color: var(--ink); }
-.pick button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
-.stars { display: inline-flex; gap: 0; vertical-align: middle; }
-.stars button { background: transparent; padding: 0; min-height: 34px; min-width: 30px; font-size: 22px; line-height: 1; color: var(--hair); border-radius: 6px; }
-.stars button[aria-checked="true"] { color: var(--star); }
-.stars.small button { font-size: 16px; min-width: 24px; min-height: 28px; }
-.rated { color: var(--star); font-variant-numeric: tabular-nums; }
-.counter { font-size: 11px; color: var(--ink-2); text-align: right; }
-/* Discover */
-.tiles { display: grid; grid-template-columns: repeat(3, 1fr); }
-.tile { padding: 12px 14px; display: grid; gap: 2px; min-width: 0; }
-.tile + .tile { border-left: .5px solid var(--hair); }
-.tile b { font: 700 20px/1.15 var(--font-display); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tile span { font-size: 12px; color: var(--ink-2); }
-.list { list-style: none; margin: 0; padding: 4px 0; }
-.list li { display: grid; grid-template-columns: 20px 1fr auto; gap: 2px 10px; align-items: center; padding: 7px 14px; }
-.list .rank { color: var(--ink-2); font-variant-numeric: tabular-nums; font-size: 13px; text-align: right; }
-.list .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
-.list .ct { font-size: 12px; color: var(--ink-2); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.list .sub { grid-column: 2 / 4; font-size: 12px; color: var(--ink-2); }
-.list .track { grid-column: 2 / 4; height: 5px; }
-.list .fillbar { background: var(--tint); opacity: .7; }
-.empty-note { padding: 14px; color: var(--ink-2); font-size: 14px; margin: 0; }
+.add { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 14px 16px; }
+.field { font: 400 15px var(--sans); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 2px; padding: 8px 12px; min-width: 0; min-height: 42px; width: 100%; }
+.field:focus { border-color: var(--ink); outline: none; }
+.toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 0 16px; cursor: pointer; font-size: 14px; }
+.toggle input { appearance: none; -webkit-appearance: none; width: 18px; height: 18px; border: 1px solid var(--ink); border-radius: 2px; margin: 0; flex: none; cursor: pointer; display: grid; place-items: center; background: var(--surface); }
+.toggle input:checked { background: var(--accent); border-color: var(--accent); }
+.toggle input:checked::after { content: ""; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+
+/* Stars */
+.stars { display: inline-flex; vertical-align: middle; }
+.stars button { border: 0; background: transparent; padding: 0; min-height: 32px; min-width: 28px; font-size: 20px; line-height: 1; color: var(--line); }
+.stars button[aria-checked="true"] { color: var(--accent); }
+.stars.small button { font-size: 15px; min-width: 22px; min-height: 26px; }
+.rated { color: var(--accent); font-family: var(--mono); }
+
+/* Figures (Discover / History) */
+.figs { display: grid; border-top: 1px solid var(--ink); }
+.fig { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.fig b { font: 400 36px/1 var(--serif); letter-spacing: -.02em; text-align: right; overflow-wrap: anywhere; }
+.fig.lead b { font-size: 64px; color: var(--accent); }
+.fig span { font: 500 11px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); max-width: 22ch; }
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { display: grid; grid-template-columns: 36px 1fr auto; gap: 2px 12px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.list .rank { color: var(--ink-2); font-size: 12px; }
+.list .nm { font: 400 24px/1.15 var(--serif); letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list .ct { font-size: 12px; color: var(--ink-2); text-align: right; white-space: nowrap; }
+.list .sub { grid-column: 2 / 4; font: 500 11px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
+.list .track { grid-column: 2 / 4; margin-top: 6px; }
+.list li:first-child .fillbar { background: var(--accent); }
+.list.small .nm { font-size: 20px; }
+.empty-note { padding: 18px 0; color: var(--ink-2); font-size: 14px; margin: 0; border-bottom: 1px solid var(--line); max-width: 52ch; }
+.group .empty-note { padding: 18px 16px; border-bottom: 0; }
 .reviews { list-style: none; margin: 0; padding: 0; }
-.reviews li { padding: 10px 14px; display: grid; gap: 3px; position: relative; }
-.reviews li + li::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; border-top: .5px solid var(--hair); }
-.reviews .top { display: flex; gap: 8px; align-items: baseline; font-size: 14px; }
+.reviews li { padding: 18px 0; display: grid; gap: 8px; border-bottom: 1px solid var(--line); }
+.reviews .top { display: flex; gap: 10px; align-items: baseline; font-size: 13px; }
 .reviews .top b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.reviews .top .rated { margin-left: auto; font-size: 13px; white-space: nowrap; }
-.reviews p { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
-.reviews .meta { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--ink-2); }
-.reviews .meta button { min-height: 26px; font-size: 12px; padding: 0 4px; color: var(--ink-2); margin-left: auto; }
-.live { display: inline-flex; align-items: center; gap: 5px; }
-.live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--save); }
+.reviews .top .rated { margin-left: auto; font-size: 12px; white-space: nowrap; }
+.reviews p { margin: 0; font: italic 400 24px/1.25 var(--serif); letter-spacing: -.01em; overflow-wrap: anywhere; max-width: 40ch; }
+.reviews .meta { display: flex; gap: 8px; align-items: center; }
+.reviews .meta button { min-height: 26px; margin-left: auto; font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
+.live { display: inline-flex; align-items: center; gap: 6px; }
+.live::before { content: ""; width: 6px; height: 6px; background: var(--accent); }
+
 /* History */
-.hist { list-style: none; margin: 0; padding: 0; }
-.hist li { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 8px; align-items: center; padding: 8px 6px 8px 14px; position: relative; font-size: 14px; }
-.hist li + li::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; border-top: .5px solid var(--hair); }
-.hist .what { min-width: 0; }
-.hist .what div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hist .what small { color: var(--ink-2); font-size: 12px; }
-.hist .amt { color: var(--save); min-width: 0; }
-.hist .extra { grid-column: 1 / 4; display: grid; gap: 6px; }
-.hist .myrev { font-size: 13px; color: var(--ink-2); }
-.hist .myrev.flag { color: var(--warn); }
+.hist { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+.hist li { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 10px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.hist .what { min-width: 0; display: grid; gap: 2px; }
+.hist .what div { font: 400 22px/1.15 var(--serif); letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hist .what small { font: 500 11px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
+.hist .amt { color: var(--accent); }
+.hist .extra { grid-column: 1 / 4; display: grid; gap: 8px; }
+.hist .myrev { font: italic 400 17px/1.3 var(--serif); color: var(--ink-2); }
+.hist .myrev.flag { color: var(--accent); }
+
 /* Sign-in / profile */
-.auth { max-width: 400px; margin: 6vh auto 0; display: grid; gap: 16px; }
-.auth .group { padding: 14px; display: grid; gap: 10px; }
-.auth .or { text-align: center; font-size: 12px; color: var(--ink-2); }
+.auth { max-width: 440px; display: grid; gap: 20px; }
+.auth .group { padding: 18px; display: grid; gap: 12px; }
+.auth .or { font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
 .msg { font-size: 14px; margin: 0; }
-.msg.ok { color: var(--save); }
-.msg.err { color: var(--danger); }
-.who { display: flex; align-items: center; gap: 12px; padding: 14px; }
-.who .avatar { width: 44px; height: 44px; font-size: 18px; }
+.msg.ok { color: var(--ink); }
+.who { display: flex; align-items: center; gap: 14px; padding: 18px; }
+.who .avatar { width: 44px; height: 44px; font-size: 16px; }
 .who div { min-width: 0; }
-.who b { display: block; }
-.who div span { color: var(--ink-2); font-size: 14px; overflow-wrap: anywhere; }
-.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--surface); font-size: 14px; padding: 9px 14px; border-radius: 999px; z-index: 20; max-width: calc(100% - 32px); }
-@media (prefers-reduced-motion: reduce) { .fillbar, .toggle input, .toggle input::after, .chev { transition: none; } }
-@media (max-width: 400px) { .bar-row { grid-template-columns: 70px 1fr auto; } .tile b { font-size: 17px; } .two { grid-template-columns: 1fr; } .two .row + .row::before { left: 14px; top: 0; bottom: auto; right: 0; border-left: 0; border-top: .5px solid var(--hair); } }
+.who b { display: block; font: 400 26px/1.1 var(--serif); }
+.who div span { color: var(--ink-2); font: 400 12px var(--mono); overflow-wrap: anywhere; }
+.toast { position: fixed; left: 20px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); font: 500 13px/1.4 var(--sans); padding: 12px 16px; border-radius: 2px; z-index: 20; max-width: calc(100% - 40px); }
+@media (prefers-reduced-motion: reduce) { .fillbar, .chev { transition: none; } }
 </style>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
 <body>
-<div class="wrap">
-  <div class="bar" id="topbar"></div>
+<div class="page">
+  <header class="mast">
+    <div class="mast-top" id="topbar"></div>
+    <div class="mast-row">
+      <p class="meta" id="mastMeta">Delivery price ledger</p>
+      <div class="tabs" role="tablist" aria-label="Sections" id="tabs">
+        <button type="button" role="tab" id="tab-compare" aria-controls="pane-compare" data-tab="compare">Compare</button>
+        <button type="button" role="tab" id="tab-discover" aria-controls="pane-discover" data-tab="discover">Discover</button>
+        <button type="button" role="tab" id="tab-history" aria-controls="pane-history" data-tab="history">History</button>
+      </div>
+    </div>
+  </header>
 
   <!-- Sign-in -->
-  <div class="auth" id="view-login" hidden>
-    <header><h1>Sign in</h1><p class="tag" style="font-size:14px;margin:4px 0 0">Keep your profile, history and reviews on every device.</p></header>
+  <div class="view auth" id="view-login" hidden>
+    <div class="head"><h2>Sign in</h2><span class="label">Account</span></div>
+    <p class="foot">Keep your profile, history and reviews on every device. No password: we email you a link.</p>
     <div class="group" id="loginBox">
-      <form id="emailForm" style="display:grid;gap:10px">
-        <label for="loginEmail" class="tag">Email</label>
+      <form id="emailForm" style="display:grid;gap:12px">
+        <label for="loginEmail" class="label">Email</label>
         <input class="field" id="loginEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required>
         <button type="submit" class="primary wide" id="emailBtn">Email me a sign-in link</button>
       </form>
-      <div id="googleWrap" hidden style="display:grid;gap:10px"><div class="or">or</div><button type="button" class="wide" id="googleBtn">Continue with Google</button></div>
+      <div id="googleWrap" hidden style="display:grid;gap:12px"><div class="or">or</div><button type="button" class="wide" id="googleBtn">Continue with Google</button></div>
       <p class="msg" id="loginMsg" role="status"></p>
     </div>
     <p class="foot" id="notConfigured" hidden>Accounts aren’t set up on this copy of the site yet. You can still use it as a guest; history stays in this browser.</p>
   </div>
 
   <!-- Profile -->
-  <div id="view-profile" hidden style="display:grid;gap:14px">
-    <h1>Profile</h1>
-    <div class="group who" id="whoBox"></div>
+  <div class="view split hist-split" id="view-profile" hidden>
+    <div class="block">
+      <div class="head"><h2>Profile</h2><span class="label">Account</span></div>
+      <div class="group who" id="whoBox"></div>
+      <div class="group">
+        <div class="row"><span style="flex:1;font-size:14px">Saved comparisons</span><span class="num" id="pfCount">0</span></div>
+        <div class="row"><button type="button" class="quiet danger" id="clearHistBtn" style="padding:0">Delete all my history and reviews</button></div>
+        <div class="row" id="clearConfirm" hidden style="flex-wrap:wrap;padding-block:10px"><span style="flex:1;font-size:14px">Delete everything you’ve saved? This can’t be undone.</span>
+          <button type="button" id="clearNo">Cancel</button><button type="button" class="primary" id="clearYes">Delete</button></div>
+        <div class="row"><button type="button" class="quiet" id="signOutBtn" style="padding:0">Sign out</button></div>
+      </div>
+    </div>
     <section aria-labelledby="pf-cap">
-      <p class="cap" id="pf-cap">Defaults</p>
+      <div class="head"><h2 id="pf-cap">Defaults</h2><span class="label">Used on Compare</span></div>
       <form class="group" id="profileForm">
         <div class="row"><label for="pfName">Name</label><input id="pfName" autocomplete="name" maxlength="60" placeholder="Your name"></div>
         <div class="row"><label for="pfCity">Home city</label><select id="pfCity"></select></div>
@@ -218,44 +272,34 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
         <div class="row"><label for="pfArea">Area or PIN</label><input id="pfArea" maxlength="80" placeholder="e.g. 560102"></div>
         <label class="toggle sep" for="pfSwiggy"><span>I have Swiggy One</span><input type="checkbox" id="pfSwiggy"></label>
         <label class="toggle" for="pfZomato"><span>I have Zomato Gold</span><input type="checkbox" id="pfZomato"></label>
-        <div class="actions sep" style="padding-top:10px"><span class="tag" id="pfStatus"></span><button type="submit" class="primary">Save profile</button></div>
+        <div class="actions"><span class="tag" id="pfStatus"></span><button type="submit" class="primary">Save profile</button></div>
       </form>
-      <p class="foot">Your area is used only to group anonymous “near you” stats. A PIN code works best.</p>
-    </section>
-    <section aria-labelledby="acct-cap">
-      <p class="cap" id="acct-cap">Account</p>
-      <div class="group">
-        <div class="row"><span style="flex:1">Saved comparisons</span><span class="tag" id="pfCount">0</span></div>
-        <div class="row"><button type="button" class="quiet danger" id="clearHistBtn" style="padding:0">Delete all my history and reviews</button></div>
-        <div class="row" id="clearConfirm" hidden><span style="flex:1;font-size:14px">Delete everything you’ve saved? This can’t be undone.</span>
-          <button type="button" id="clearNo">Cancel</button><button type="button" class="primary" id="clearYes">Delete</button></div>
-        <div class="row"><button type="button" class="quiet" id="signOutBtn" style="padding:0">Sign out</button></div>
-      </div>
+      <p class="foot">Your area only groups the anonymous “near you” counts. A PIN code works best.</p>
     </section>
   </div>
 
   <!-- Main app -->
-  <div id="view-app" hidden style="display:grid;gap:14px">
-    <div class="tabs" role="tablist" aria-label="Sections">
-      <button type="button" role="tab" id="tab-compare" aria-controls="pane-compare" data-tab="compare">Compare</button>
-      <button type="button" role="tab" id="tab-discover" aria-controls="pane-discover" data-tab="discover">Discover</button>
-      <button type="button" role="tab" id="tab-history" aria-controls="pane-history" data-tab="history">History</button>
-    </div>
-
+  <div class="view" id="view-app" hidden>
     <!-- Compare -->
-    <div id="pane-compare" role="tabpanel" aria-labelledby="tab-compare" style="display:grid;gap:14px">
-      <div class="group">
-        <div class="two">
-          <div class="row"><label for="city" class="tag" style="font-size:14px">City</label><select id="city"></select></div>
-          <div class="row"><label for="area" class="tag" style="font-size:14px">Area</label><input id="area" placeholder="PIN or locality" autocomplete="postal-code"></div>
-        </div>
-        <div class="row" id="otherRow" hidden><label for="otherCity">City name</label><input id="otherCity" placeholder="e.g. Siliguri" autocomplete="address-level2"></div>
-        <div class="row sep"><label for="dish">Dish</label><input id="dish" placeholder="e.g. Chicken biryani" enterkeyhint="search"></div>
-        <div class="row"><label for="rest">Restaurant</label><input id="rest" placeholder="Optional"></div>
-      </div>
-
-      <section aria-live="polite" aria-label="Cheapest right now">
+    <div id="pane-compare" role="tabpanel" aria-labelledby="tab-compare" class="split compare">
+      <section class="a-order" aria-labelledby="order-cap">
+        <div class="head"><h2 id="order-cap">The order</h2><span class="label" id="orderLabel"></span></div>
         <div class="group">
+          <div class="two">
+            <div class="row"><label for="city">City</label><select id="city"></select></div>
+            <div class="row"><label for="area">Area</label><input id="area" placeholder="PIN or locality" autocomplete="postal-code"></div>
+          </div>
+          <div class="row" id="otherRow" hidden><label for="otherCity">City name</label><input id="otherCity" placeholder="e.g. Siliguri" autocomplete="address-level2"></div>
+          <div class="row sep"><label for="dish">Dish</label><input id="dish" placeholder="e.g. Chicken biryani" enterkeyhint="search"></div>
+          <div class="row"><label for="variant">Menu item</label><input id="variant" placeholder="e.g. Boneless, full plate" maxlength="60"></div>
+          <div class="row"><label for="rest">Restaurant</label><input id="rest" placeholder="Optional"></div>
+        </div>
+        <p class="foot">Restaurants list several versions of one dish. Name the exact menu item so prices compare like for like.</p>
+      </section>
+
+      <section class="a-result" aria-live="polite" aria-labelledby="res-cap">
+        <div class="head"><h2 id="res-cap">Cheapest now</h2><span class="label">Total to pay</span></div>
+        <div class="result">
           <div class="winner" id="winner"></div>
           <div class="strip" id="strip"></div>
           <div class="actions">
@@ -265,71 +309,75 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
             <button type="button" class="primary" id="orderBtn">I ordered this</button>
           </div>
           <div class="order-panel sep" id="orderPanel" hidden>
-            <div style="display:grid;gap:5px"><span class="lbl">Ordered from</span><div class="pick" id="orderApps" role="group" aria-label="Ordered from"></div></div>
-            <div style="display:grid;gap:2px"><span class="lbl" id="rateLbl">How was it? You can rate it later too.</span><span id="orderStars"></span></div>
-            <div style="display:grid;gap:4px">
-              <label class="lbl" for="orderReview">Review (optional, public and anonymous)</label>
+            <div style="display:grid;gap:6px"><span class="lbl">Ordered from</span><div class="pick" id="orderApps" role="group" aria-label="Ordered from"></div></div>
+            <div style="display:grid;gap:4px"><span class="lbl" id="rateLbl">How was it? You can rate it later too.</span><span id="orderStars"></span></div>
+            <div style="display:grid;gap:6px">
+              <label class="lbl" for="orderReview">Review — optional, public, anonymous</label>
               <textarea id="orderReview" maxlength="280" placeholder="What was good or bad about the food?"></textarea>
               <span class="counter" id="orderCount">0 / 280</span>
             </div>
             <div class="btns" style="justify-content:flex-end"><button type="button" class="quiet" id="orderCancel">Cancel</button><button type="button" class="primary" id="orderSave">Save order</button></div>
           </div>
         </div>
+        <div class="banner" id="exampleBanner" hidden><span>Example prices. Replace them with what each app shows.</span><button type="button" id="clearEx">Clear</button></div>
       </section>
 
-      <div class="banner" id="exampleBanner" hidden><span>Example prices. Replace them with what each app shows.</span><button type="button" id="clearEx">Clear</button></div>
-
-      <section aria-labelledby="bill-cap">
-        <p class="cap" id="bill-cap"><span>Each app’s bill</span><span>Tap to fill</span></p>
+      <section class="a-bills" aria-labelledby="bill-cap">
+        <div class="head"><h2 id="bill-cap">Each app’s bill</h2><span class="label" id="billsLabel"></span></div>
         <div class="group" id="bills"></div>
-        <p class="foot">Screenshot the bill in each app and use “From screenshot”. Cropping to the bill lines reads best.</p>
+        <p class="foot">Screenshot the bill in each app and use “From screenshot”. Cropped to the bill lines reads best. Enter the bill exactly as the app shows it, membership savings included.</p>
+        <div class="group">
+          <details class="more" id="appsMore">
+            <summary>Apps and memberships <span class="tag" id="appsSummary"></span><span class="chev" aria-hidden="true">›</span></summary>
+            <div class="chips sep" id="chips" role="group" aria-label="Apps to compare"></div>
+            <label class="toggle sep" for="perkSwiggy"><span>I have Swiggy One</span><input type="checkbox" id="perkSwiggy"></label>
+            <label class="toggle" for="perkZomato"><span>I have Zomato Gold</span><input type="checkbox" id="perkZomato"></label>
+            <form class="add sep" id="addForm">
+              <input class="field" id="newApp" placeholder="Add an app, e.g. EatSure" aria-label="App name" maxlength="30">
+              <button type="submit" class="primary">Add</button>
+            </form>
+          </details>
+        </div>
       </section>
-
-      <div class="group">
-        <details class="more" id="appsMore">
-          <summary>Apps and memberships <span class="tag" id="appsSummary"></span><span class="chev" aria-hidden="true">›</span></summary>
-          <div class="chips sep" id="chips" role="group" aria-label="Apps to compare"></div>
-          <label class="toggle sep" for="perkSwiggy"><span>I have Swiggy One</span><input type="checkbox" id="perkSwiggy"></label>
-          <label class="toggle" for="perkZomato"><span>I have Zomato Gold</span><input type="checkbox" id="perkZomato"></label>
-          <form class="add sep" id="addForm">
-            <input class="field" id="newApp" placeholder="Add an app, e.g. EatSure" aria-label="App name" maxlength="30">
-            <button type="submit" class="primary">Add</button>
-          </form>
-        </details>
-      </div>
     </div>
 
     <!-- Discover -->
-    <div id="pane-discover" role="tabpanel" aria-labelledby="tab-discover" hidden style="display:grid;gap:14px">
-      <div class="seg" role="group" aria-label="Where">
-        <button type="button" data-scope="area" id="scopeArea">Near me</button>
-        <button type="button" data-scope="city" id="scopeCity">City</button>
-        <button type="button" data-scope="all">Everywhere</button>
+    <div id="pane-discover" role="tabpanel" aria-labelledby="tab-discover" hidden class="split disc">
+      <div class="a-scope block">
+        <div class="seg" role="group" aria-label="Where">
+          <button type="button" data-scope="area" id="scopeArea">Near me</button>
+          <button type="button" data-scope="city" id="scopeCity">City</button>
+          <button type="button" data-scope="all">Everywhere</button>
+        </div>
+        <p class="foot" id="scopeNote" hidden></p>
       </div>
-      <p class="foot" id="scopeNote" hidden></p>
-      <div class="group tiles" id="tiles"></div>
-      <section aria-labelledby="eat-cap">
-        <p class="cap" id="eat-cap"><span id="eatTitle">People near you are eating</span></p>
-        <div class="group"><ul class="list" id="dishList"></ul></div>
+      <section class="a-eat" aria-labelledby="eat-cap">
+        <div class="head"><h2 id="eatTitle">People near you are eating</h2><span class="label">30 days</span></div>
+        <ul class="list" id="dishList"></ul>
       </section>
-      <section aria-labelledby="rest-cap">
-        <p class="cap" id="rest-cap"><span>Top restaurants</span></p>
-        <div class="group"><ul class="list" id="restList"></ul></div>
-      </section>
-      <section aria-labelledby="rev-cap">
-        <p class="cap" id="rev-cap"><span>Latest reviews</span></p>
-        <div class="group"><ul class="reviews" id="reviewList"></ul></div>
+      <aside class="a-figs block">
+        <div class="figs" id="tiles"></div>
+        <div class="head" style="margin-top:24px"><h2 id="rest-cap" style="font-size:24px">Top restaurants</h2></div>
+        <ul class="list small" id="restList"></ul>
+      </aside>
+      <section class="a-rev" aria-labelledby="rev-cap">
+        <div class="head"><h2 id="rev-cap">Latest reviews</h2><span class="label" id="popFoot"></span></div>
+        <ul class="reviews" id="reviewList"></ul>
         <p class="foot">Reviews are anonymous. Abuse, slurs, threats and personal details are hidden automatically, and two reports hide a review.</p>
       </section>
-      <p class="foot" id="popFoot"></p>
     </div>
 
     <!-- History -->
-    <div id="pane-history" role="tabpanel" aria-labelledby="tab-history" hidden style="display:grid;gap:14px">
-      <div class="group" id="insights"></div>
-      <p class="foot" id="histFoot"></p>
+    <div id="pane-history" role="tabpanel" aria-labelledby="tab-history" hidden>
+      <div class="head"><h2>Your history</h2><span class="label" id="histFoot"></span></div>
+      <div id="insights" style="margin-top:14px"></div>
     </div>
   </div>
+
+  <footer class="colophon">
+    <p class="meta">Nom Nom — compiled from what you and others enter</p>
+    <p class="foot">Delivery apps don’t publish prices, so every figure here comes from a bill someone entered. Stats are anonymous counts; area figures need at least two people.</p>
+  </footer>
 </div>
 
 <div class="toast" id="toast" role="status" hidden></div>
@@ -385,10 +433,10 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
 
   // ---------- State ----------
   let state = Object.assign({
-    city: "bengaluru", otherCity: "", area: "", dish: "Chicken biryani", rest: "",
+    city: "bengaluru", otherCity: "", area: "", dish: "Chicken biryani", variant: "", rest: "",
     enabled: {}, custom: [], perks: {}, prices: JSON.parse(JSON.stringify(EXAMPLE)), example: true
   }, lsGet(KEY) || {});
-  state.perks ||= {};
+  state.perks ||= {}; if (typeof state.variant !== "string") state.variant = "";
   let history = lsGet(HKEY) || [];
   let user = null, profile = null, sb = null;
   let tab = ["compare","discover","history"].includes(lsGet(TKEY)) ? lsGet(TKEY) : "compare";
@@ -409,7 +457,8 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
   const hasPerk = (a) => !!(a.perk && state.perks[a.perk]);
   function total(a, p) {
     if (!p || !(+p.item > 0)) return null;
-    return (+p.item || 0) + (hasPerk(a) ? 0 : (+p.delivery || 0)) + (+p.fees || 0) - (+p.off || 0);
+    // The bill is the truth: a member's bill already shows free delivery or a membership saving, so nothing more is taken off.
+    return (+p.item || 0) + (+p.delivery || 0) + (+p.fees || 0) - (+p.off || 0);
   }
   function ranking() {
     const rows = appList().filter(a => isOn(a.id)).map(a => ({ a, p: state.prices[a.id], t: total(a, state.prices[a.id]), eta: +(state.prices[a.id] || {}).eta || null }));
@@ -417,8 +466,8 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
   }
 
   // ---------- History storage (Supabase when signed in, else this browser) ----------
-  const COLS = "id,created_at,city,dish,restaurant,winner,total,saved,ordered_from,price,rating,review,review_status";
-  const fromRow = (r) => ({ id: r.id, at: Date.parse(r.created_at), city: r.city, dish: r.dish, rest: r.restaurant, winner: r.winner, total: r.total, saved: r.saved,
+  const COLS = "id,created_at,city,dish,variant,restaurant,winner,total,saved,ordered_from,price,rating,review,review_status";
+  const fromRow = (r) => ({ id: r.id, at: Date.parse(r.created_at), city: r.city, dish: r.dish, variant: r.variant, rest: r.restaurant, winner: r.winner, total: r.total, saved: r.saved,
     ordered: r.ordered_from, price: r.price, rating: r.rating, review: r.review, reviewStatus: r.review_status });
   const store = {
     cloud: () => !!(sb && user),
@@ -430,7 +479,7 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
     },
     async add(rec) {
       if (!this.cloud()) { rec.id = String(rec.at); history.unshift(rec); lsSet(HKEY, history); return rec; }
-      const { data, error } = await sb.from("comparisons").insert({ city: rec.city, area_key: rec.areaKey, dish: rec.dish, restaurant: rec.rest, winner: rec.winner,
+      const { data, error } = await sb.from("comparisons").insert({ city: rec.city, area_key: rec.areaKey, dish: rec.dish, variant: rec.variant || null, restaurant: rec.rest, winner: rec.winner,
         total: rec.total, saved: rec.saved, totals: rec.totals, ordered_from: rec.ordered || null, price: rec.price ?? null,
         rating: rec.rating || null, rated_at: rec.rating ? new Date().toISOString() : null, review: rec.review || null }).select(COLS).single();
       if (error) throw error;
@@ -461,7 +510,7 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
     async importGuest() {
       const local = lsGet(HKEY) || [];
       if (!this.cloud() || !local.length) return;
-      const rows = local.map(h => ({ created_at: new Date(h.at).toISOString(), city: h.city, area_key: h.areaKey || null, dish: h.dish, restaurant: h.rest, winner: h.winner,
+      const rows = local.map(h => ({ created_at: new Date(h.at).toISOString(), city: h.city, area_key: h.areaKey || null, dish: h.dish, variant: h.variant || null, restaurant: h.rest, winner: h.winner,
         total: h.total, saved: h.saved, totals: h.totals || {}, ordered_from: h.ordered || null, price: h.price ?? null, rating: h.rating || null, review: h.review || null }));
       const { error } = await sb.from("comparisons").insert(rows);
       if (!error) { lsDel(HKEY); toast(`Moved ${rows.length} saved item${rows.length > 1 ? "s" : ""} into your account.`); }
@@ -499,10 +548,13 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
   }
   function renderTopbar(view) {
     const initial = esc((displayName() || "?").charAt(0).toUpperCase());
-    let html = view === "app" ? `<span class="brand">Nom<span> Nom</span></span>` : `<a class="btn quiet" href="#" style="margin-right:auto;padding:0">‹ Nom Nom</a>`;
-    if (view === "app") html += user ? `<a class="btn quiet" href="#profile" aria-label="Your profile"><span class="avatar">${initial}</span></a>`
-      : configured ? `<a class="btn" href="#login">Sign in</a>` : "";
+    let html = `<a class="brand" href="#">Nom <em>Nom</em></a>`;
+    html += view === "app" ? (user ? `<a href="#profile" aria-label="Your profile" style="text-decoration:none"><span class="avatar">${initial}</span></a>` : configured ? `<a class="btn" href="#login">Sign in</a>` : "")
+      : `<a class="btn" href="#">Back to Nom Nom</a>`;
     $("topbar").innerHTML = html;
+    $("tabs").hidden = view !== "app";
+    const date = new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+    $("mastMeta").textContent = view === "app" ? `Delivery price ledger · ${cityName()} · ${date}` : view === "login" ? "Sign in" : "Your profile";
   }
   function setTab(t) {
     tab = t; lsSet(TKEY, t);
@@ -533,7 +585,7 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
   // ---------- Compare ----------
   $("city").innerHTML = CITIES.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
   function syncInputs() {
-    ["city","otherCity","area","dish","rest"].forEach(k => { if (document.activeElement !== $(k)) $(k).value = state[k]; });
+    ["city","otherCity","area","dish","variant","rest"].forEach(k => { if (document.activeElement !== $(k)) $(k).value = state[k]; });
     ["perkSwiggy","perkZomato"].forEach(k => $(k).checked = !!state.perks[k]);
     $("otherRow").hidden = state.city !== "other";
   }
@@ -579,16 +631,15 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
   function renderResult() {
     const { rows, priced } = ranking();
     const best = priced[0], max = Math.max(...priced.map(r => r.t), 1);
-    const what = [state.dish.trim(), state.rest.trim() && "from " + state.rest.trim()].filter(Boolean).join(" ") || "Your order";
+    const what = [state.dish.trim(), state.variant.trim() && "(" + state.variant.trim() + ")", state.rest.trim() && "from " + state.rest.trim()].filter(Boolean).join(" ") || "Your order";
     if (!best) {
       $("winner").className = "winner empty";
-      $("winner").innerHTML = `<span class="eyebrow">No prices yet</span><span class="big">Open an app below and fill its bill</span>`;
+      $("winner").innerHTML = `<span class="eyebrow">No prices yet</span><span class="big"><span class="app">Fill a bill to compare</span></span><span class="note">Open an app under “Each app’s bill” and enter or screenshot its total.</span>`;
     } else {
       const next = priced[1], worst = priced[priced.length - 1];
       let note = priced.length === 1 ? "Add another app’s price to compare." :
         `${money(next.t - best.t)} less than ${esc(next.a.name)}` + (worst !== next ? `, ${money(worst.t - best.t)} less than ${esc(worst.a.name)}` : "") + ".";
       if (best.eta) note += ` ~${best.eta} min.`;
-      if (hasPerk(best.a) && +best.p.delivery) note += ` Free delivery with ${best.a.perkName}.`;
       let hint = "";
       for (const r of rows) {
         if (!r.a.perk || hasPerk(r.a) || r.t === null || r === best || !(+r.p.delivery)) continue;
@@ -596,8 +647,8 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
         if (w < best.t) { hint = `With ${r.a.perkName}, ${r.a.name} would be ${money(w)}, the cheapest.`; break; }
       }
       let fair = "";
-      const d = state.dish.trim().toLowerCase();
-      const typ = d && cityStats && (cityStats.dishes || []).find(x => x.name.toLowerCase() === d && x.typical_price);
+      const d = [state.dish.trim(), state.variant.trim()].filter(Boolean).join(" — ").toLowerCase();
+      const typ = state.dish.trim() && cityStats && (cityStats.dishes || []).find(x => x.name.toLowerCase() === d && x.typical_price);
       if (typ) {
         const diff = best.t - typ.typical_price;
         fair = `People in ${esc(cityName())} usually pay ${money(typ.typical_price)} for this. ` +
@@ -605,7 +656,7 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
       }
       $("winner").className = "winner";
       $("winner").innerHTML = `<span class="eyebrow">${esc(what)} · ${esc(cityName())}</span>
-        <span class="big">${money(best.t)}<small>on ${esc(best.a.name)}</small></span><span class="note">${note}</span>
+        <span class="big"><span class="app">${esc(best.a.name)}</span><span class="price">${money(best.t)}</span></span><span class="note">${note}</span>
         ${hint ? `<span class="hint">${esc(hint)}</span>` : ""}${fair ? `<span class="fair">${fair}</span>` : ""}`;
     }
     $("strip").hidden = !priced.length;
@@ -625,6 +676,8 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
       tot.classList.toggle("best", !!isBest);
       el.querySelector(".pill").hidden = !isBest;
     });
+    $("billsLabel").textContent = `${priced.length} of ${rows.length} priced`;
+    $("orderLabel").textContent = areaLabel() || "";
     $("exampleBanner").hidden = !state.example;
     $("saveBtn").disabled = priced.length < 2 || state.example;
     $("orderBtn").disabled = !priced.length || state.example;
@@ -651,7 +704,7 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
   function comparisonRecord() {
     const { priced } = ranking();
     const best = priced[0], worst = priced[priced.length - 1];
-    return { at: Date.now(), city: cityName(), areaKey: areaKey(), dish: state.dish.trim().slice(0, 80), rest: state.rest.trim().slice(0, 80),
+    return { at: Date.now(), city: cityName(), areaKey: areaKey(), dish: state.dish.trim().slice(0, 80), variant: state.variant.trim().slice(0, 60), rest: state.rest.trim().slice(0, 80),
       winner: best.a.name.slice(0, 40), total: Math.round(best.t), saved: Math.round(worst.t - best.t),
       totals: Object.fromEntries(priced.map(r => [r.a.name, Math.round(r.t)])) };
   }
@@ -716,19 +769,19 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
     const winners = st.winners || [], wTotal = winners.reduce((x, w) => x + w.wins, 0);
     const topWin = winners[0];
     $("tiles").innerHTML = `
-      <div class="tile"><b>${st.total}</b><span>orders, last 30 days</span></div>
-      <div class="tile"><b>${st.people}</b><span>people ordering</span></div>
-      <div class="tile"><b>${topWin ? esc(topWin.name) : "—"}</b><span>${topWin ? `cheapest in ${Math.round(topWin.wins / wTotal * 100)}% of ${st.comparisons} comparisons` : "cheapest app"}</span></div>`;
+      <div class="fig lead"><span>Cheapest most often${topWin ? ` — ${Math.round(topWin.wins / wTotal * 100)}% of ${st.comparisons} comparisons` : ""}</span><b>${topWin ? esc(topWin.name) : "—"}</b></div>
+      <div class="fig"><span>Orders logged, last 30 days</span><b>${st.total}</b></div>
+      <div class="fig"><span>People ordering</span><b>${st.people}</b></div>`;
     $("dishList").innerHTML = (st.dishes || []).length ? listHtml(st.dishes, "dish")
       : `<p class="empty-note">Nothing yet ${place}. Log your next order with “I ordered this” to start the list.</p>`;
     $("restList").innerHTML = (st.restaurants || []).length ? listHtml(st.restaurants, "rest")
       : `<p class="empty-note">Add the restaurant name when you compare, and it’ll show up here.</p>`;
     $("reviewList").innerHTML = (rv || []).length ? rv.map(r => `<li>
-        <div class="top"><b>${esc(r.dish || "Order")}${r.restaurant ? " · " + esc(r.restaurant) : ""}</b>${r.rating ? `<span class="rated">${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}</span>` : ""}</div>
+        <div class="top"><b>${esc(r.dish || "Order")}${r.variant ? " (" + esc(r.variant) + ")" : ""}${r.restaurant ? " · " + esc(r.restaurant) : ""}</b>${r.rating ? `<span class="rated">${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}</span>` : ""}</div>
         <p>${esc(r.review)}</p>
         <div class="meta"><span>${[r.app ? "via " + esc(r.app) : "", r.at && !isNaN(Date.parse(r.at)) ? ago(Date.parse(r.at)) : ""].filter(Boolean).join(" · ")}</span><button type="button" class="quiet" data-report="${esc(r.id)}">Report</button></div>
       </li>`).join("") : `<p class="empty-note">No reviews ${place} yet. Add one when you log an order.</p>`;
-    $("popFoot").innerHTML = `<span class="live">Live</span> · refreshes every 30 seconds`;
+    $("popFoot").innerHTML = `<span class="live">Live</span>`;
   }
   function startDiscoverTimer() {
     clearInterval(disc.timer);
@@ -744,13 +797,13 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
       const wins = {}; here.forEach(h => wins[h.winner] = (wins[h.winner] || 0) + 1);
       const [topApp, topN] = Object.entries(wins).sort((a, b) => b[1] - a[1])[0];
       const saved = here.reduce((s, h) => s + (+h.saved || 0), 0), orders = here.filter(h => h.ordered).length;
-      $("insights").innerHTML = `<div class="tiles">
-          <div class="tile"><b>${money(saved)}</b><span>saved vs the priciest app</span></div>
-          <div class="tile"><b>${esc(topApp)}</b><span>cheapest ${topN} of ${here.length} times</span></div>
-          <div class="tile"><b>${orders}</b><span>orders logged</span></div>
+      $("insights").innerHTML = `<div class="split hist-split"><div class="figs">
+          <div class="fig lead"><span>Saved against the priciest app</span><b>${money(saved)}</b></div>
+          <div class="fig"><span>Cheapest for you, ${topN} of ${here.length} times</span><b>${esc(topApp)}</b></div>
+          <div class="fig"><span>Orders logged</span><b>${orders}</b></div>
         </div>
-        <ul class="hist sep">${here.slice(0, 30).map(h => `<li data-id="${esc(h.id)}">
-          <div class="what"><div>${esc(h.dish || "Order")}${h.rest ? " · " + esc(h.rest) : ""}</div>
+        <ul class="hist">${here.slice(0, 30).map(h => `<li data-id="${esc(h.id)}">
+          <div class="what"><div>${esc(h.dish || "Order")}${h.variant ? " (" + esc(h.variant) + ")" : ""}${h.rest ? " · " + esc(h.rest) : ""}</div>
             <small>${new Date(h.at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} · ${esc(h.city || "")} · ${h.ordered ? `ordered on ${esc(h.ordered)}${h.price ? " for " + money(h.price) : ""}` : `${esc(h.winner)} at ${money(h.total)}`}</small></div>
           <span class="amt">−${money(h.saved)}</span>
           <button type="button" class="quiet" data-del aria-label="Delete this entry" style="color:var(--ink-2)">✕</button>
@@ -760,10 +813,10 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
             <div data-revbox hidden style="display:grid;gap:4px"><textarea maxlength="280" aria-label="Your review">${esc(h.review || "")}</textarea>
               <div class="btns" style="justify-content:flex-end"><button type="button" class="quiet" data-revcancel>Cancel</button><button type="button" class="primary" data-revsave>Save review</button></div></div>
           </div>` : ""}
-        </li>`).join("")}</ul>`;
+        </li>`).join("")}</ul></div>`;
     }
-    $("histFoot").innerHTML = store.cloud() ? `Saved to your account as ${esc(user.email || displayName())}.`
-      : configured ? `Saved in this browser only. <a href="#login" style="color:var(--tint)">Sign in</a> to keep it everywhere and publish reviews.` : "Saved in this browser only.";
+    $("histFoot").innerHTML = store.cloud() ? `Synced to ${esc(user.email || displayName())}`
+      : configured ? `This browser only · <a href="#login">Sign in</a>` : "This browser only";
   }
 
   function renderAll() { syncInputs(); renderChips(); renderBills(); renderResult(); setTab(tab); save(); }
@@ -878,7 +931,7 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
       if (/min/.test(lab) && /deliver|arriv|eta/.test(lab) && v < 180) kind = "eta";
       else if (/to\s*pay|grand total|total payable|amount payable|bill total|order total|net payable/.test(lab)) kind = "toPay";
       else if (/item\s*total|subtotal|sub total|items total|item price/.test(lab)) kind = "item";
-      else if (/discount|coupon|offer|saving|promo|cashback|off\b/.test(lab) || neg) kind = "off";
+      else if (/discount|coupon|offer|saving|promo|cashback|off\b|swiggy\s*one|one\s*(member|benefit)|gold\s*(benefit|discount)|membership|free\s*delivery/.test(lab) || neg) kind = "off";
       else if (/deliver|distance|surge|rain|late night/.test(lab)) kind = "delivery";
       else if (/platform|packag|gst|tax|restaurant charge|handling|service|convenience|fee|charge/.test(lab)) kind = "fees";
       if (kind) out.push({ kind, v, raw, hasRupee });
@@ -904,6 +957,7 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
   $("area").addEventListener("change", () => { if (tab === "discover") loadDiscover(); });
   $("dish").addEventListener("input", e => { state.dish = e.target.value; renderResult(); save(); });
   $("rest").addEventListener("input", e => { state.rest = e.target.value; renderResult(); save(); });
+  $("variant").addEventListener("input", e => { state.variant = e.target.value; renderResult(); save(); });
   ["perkSwiggy","perkZomato"].forEach(k => $(k).addEventListener("change", e => { state.perks[k] = e.target.checked; renderChips(); renderResult(); save(); }));
   $("chips").addEventListener("click", e => {
     const b = e.target.closest(".chip"); if (!b) return;

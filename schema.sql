@@ -237,3 +237,54 @@ returns jsonb language sql stable security definer set search_path = public as $
 $$;
 revoke all on function public.recent_reviews(text, text, integer) from public;
 grant execute on function public.recent_reviews(text, text, integer) to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Menu items: one dish name covers several items on a menu (boneless, half plate, family pack...)
+alter table public.comparisons add column if not exists variant text check (char_length(variant) <= 60);
+
+create or replace function public.popular_stats(p_city text default null, p_days integer default 30, p_area text default null)
+returns jsonb language sql stable security definer set search_path = public as $$
+  with base as (
+    select * from comparisons
+    where created_at > now() - make_interval(days => least(greatest(p_days, 1), 365))
+      and (p_city is null or city = p_city)
+      and (p_area is null or area_key = p_area)
+  ), o as (
+    select lower(trim(dish)) as dkey, coalesce(lower(trim(variant)), '') as vkey, lower(trim(restaurant)) as rkey,
+           ordered_from, rating, price, user_id
+    from base where ordered_from is not null
+  ), minp as (select case when p_area is null then 1 else 2 end as n)
+  select jsonb_build_object(
+    'total',  (select count(*) from o),
+    'people', (select count(distinct user_id) from o),
+    'dishes', coalesce((select jsonb_agg(t) from (
+        select initcap(dkey) || case when vkey <> '' then ' — ' || initcap(vkey) else '' end as name,
+               count(*) as orders, count(distinct user_id) as people,
+               round(avg(rating)::numeric, 1) as rating, count(rating) as ratings,
+               round(percentile_cont(0.5) within group (order by price))::int as typical_price
+        from o where coalesce(dkey, '') <> '' group by dkey, vkey
+        having count(distinct user_id) >= (select n from minp)
+        order by count(*) desc, avg(rating) desc nulls last limit 10) t), '[]'::jsonb),
+    'restaurants', coalesce((select jsonb_agg(t) from (
+        select initcap(rkey) as name, count(*) as orders, count(distinct user_id) as people,
+               round(avg(rating)::numeric, 1) as rating, count(rating) as ratings
+        from o where coalesce(rkey, '') <> '' group by rkey
+        having count(distinct user_id) >= (select n from minp)
+        order by count(*) desc, avg(rating) desc nulls last limit 10) t), '[]'::jsonb),
+    'apps', coalesce((select jsonb_agg(t) from (
+        select ordered_from as name, count(*) as orders from o group by ordered_from order by count(*) desc) t), '[]'::jsonb),
+    'winners', coalesce((select jsonb_agg(t) from (
+        select winner as name, count(*) as wins from base group by winner order by count(*) desc limit 6) t), '[]'::jsonb),
+    'comparisons', (select count(*) from base)
+  );
+$$;
+
+create or replace function public.recent_reviews(p_city text default null, p_area text default null, p_limit integer default 10)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(t), '[]'::jsonb) from (
+    select id, initcap(lower(trim(dish))) as dish, variant, restaurant, ordered_from as app, rating, review, reviewed_at as at
+    from comparisons
+    where review_status = 'ok' and review is not null
+      and (p_city is null or city = p_city) and (p_area is null or area_key = p_area)
+    order by reviewed_at desc limit least(greatest(p_limit, 1), 30)) t;
+$$;
