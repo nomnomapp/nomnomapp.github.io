@@ -6,15 +6,19 @@ Live site: https://indranil-sscu.github.io/nom-nom/
 
 ## What it does
 
-- Pick a city (Bengaluru, Kolkata, Kalyani, Mumbai, Delhi NCR, Hyderabad, Chennai, Pune, or any other) and the apps that serve it: Swiggy, Zomato, magicpin, Zepto Café, Ownly, Swish, or ones you add.
-- Jump to each app's search for your dish or restaurant.
-- Fill each app's bill from a screenshot (read on your device by [Tesseract](https://github.com/naptha/tesseract.js), a free open-source text-recognition model), by pasting the bill text, or by typing.
-- See the cheapest total, a to-scale ranking of every app, and whether a Swiggy One or Zomato Gold membership would change the winner.
-- Save comparisons to learn which app is usually cheapest in your city and how much you've saved.
-- Log what you ordered and rate it from 1 to 5 stars, now or once it arrives.
-- **Discover**: what people near you (by PIN or locality), in your city or everywhere are eating, top restaurants, the usual price for a dish, which app wins comparisons most often, and the latest reviews. Built from signed-in users' orders; only counts and averages are shared, and area lists need at least 2 different people.
-- **Reviews** are anonymous and screened in the database before anyone sees them: abusive words and slurs (English, Hindi and Bengali, including disguised spellings like f*ck or b1tch), phone numbers, emails, links and @mentions are hidden automatically. Two reports from different people hide a review, and each person can post up to 20 a day. Add words to the `blocked_terms` table to extend the filter.
-- Sign in (email link or Google) to keep a profile (name, home city, area, memberships) and your history on every device. Without an account it works as a guest and keeps history in the browser.
+- **Quick Compare (default):** type the final amount payable at checkout for each app. Two amounts are enough to see which is cheaper, by how many rupees and by what percentage.
+- **Detailed breakdown (optional):** item subtotal, delivery fee, platform fee, packaging fee, GST and other charges, discounts, final amount, delivery time and a note.
+- **Bill status, shown on every entry:**
+  - *Complete*: a final amount, and the breakdown either adds up to it (within ₹1) or every line is filled in (type 0 for none).
+  - *Total only*: a final amount without a matching breakdown. The final amount is used.
+  - *Incomplete*: some lines but no reliable final amount. Never ranked, never shown as a checkout price.
+  A blank line is "not entered", never ₹0.
+- **Results ledger:** every app with its final amount, the difference and percentage from the cheapest, delivery fee, other charges and discounts when known, delivery time, status, and when it was entered. Ties are reported as ties; a single price is never called the cheapest.
+- **Membership estimates:** if a Swiggy One or Zomato Gold member might come out cheapest, the page shows an *illustrative estimate* that states its assumption (the whole delivery fee waived) and is never part of the ranking. Bills are always taken exactly as the app shows them.
+- **Reading bills:** from a screenshot (Tesseract OCR, run on your device; the image is never uploaded) or pasted text. Everything read goes to a review step where each value can be corrected; lines not found are marked, not set to zero.
+- **Platform links say where they go:** "Search dish on Swiggy", "Search dish on Zomato", "Open magicpin", "App only — no website", "Find restaurant online".
+- **Discover:** what people near you, in your city or everywhere have ordered and rated, with the number of contributions behind each figure. Area lists need at least 2 different people. Reviews are anonymous and filtered for abuse and personal details in the database.
+- **History and accounts:** save comparisons and orders in the browser, or sign in (email link) to keep them on every device.
 
 ## Setting up accounts (Supabase)
 
@@ -39,3 +43,17 @@ Supabase's built-in email sender allows only a few sign-in emails per hour. For 
 ## Why prices aren't fetched automatically
 
 Delivery apps have no public price APIs and price by exact address and account, so the page relies on what you see in each app at checkout.
+
+## Data and compatibility
+
+Price entries kept in the browser use `{ mode, pay, item, delivery, platform, packaging, gst, off, eta, note, at, src }`. Entries saved by earlier versions (`{ item, delivery, fees, off }`) are upgraded when the page loads: the combined `fees` becomes `gst` ("GST and other charges"). Because those entries have no final amount, they show as *Incomplete* until one is added, rather than being treated as verified totals. Saved history is unchanged.
+
+All amounts go through one function, `billOf()`, which decides the status and payable amount used by the ranking, the ledger, the order log and the mobile summary bar.
+
+## Accessibility
+
+The accent `#D94E28` is used for rules and bars (3.9:1 on the paper background). Text and filled buttons use `#C43E1F` (4.8:1 on paper, 5.2:1 with white text). The cheapest option and every bill status are labelled in words as well as colour. All inputs have labels, controls are at least 44px tall, and focus is visible.
+
+## Hosting
+
+Static files only (`index.html`, `config.js`), so it runs on GitHub Pages. Supabase is optional; without `config.js` values the site works in guest mode.

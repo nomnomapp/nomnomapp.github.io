@@ -13,8 +13,10 @@
    Layout: a ledger. Mobile is one column; from 900px each tab becomes an asymmetric 7/5 split. */
 :root {
   --bg: #F8F7F4; --surface: #FFFFFF; --ink: #141413; --ink-2: #6B6A65; --line: #E5E3DC; --accent: #D94E28;
+  /* #D94E28 is 3.9:1 on paper: fine for bars and rules, too light for small text. Text and filled buttons use the darker step (4.8:1 / 5.2:1). */
+  --accent-ink: #C43E1F; --field: #6B6A65;
   /* aliases kept for the script's inline styles */
-  --ground: var(--bg); --hair: var(--line); --fill: var(--line); --tint: var(--ink); --save: var(--accent); --warn: var(--accent); --danger: var(--accent); --star: var(--accent);
+  --ground: var(--bg); --hair: var(--line); --fill: var(--line); --tint: var(--ink); --save: var(--accent-ink); --warn: var(--accent-ink); --danger: var(--accent-ink); --star: var(--accent-ink);
   --serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
   --sans: "Plus Jakarta Sans", -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
@@ -216,6 +218,71 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
 .who div span { color: var(--ink-2); font: 400 12px var(--mono); overflow-wrap: anywhere; }
 .toast { position: fixed; left: 20px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); font: 500 13px/1.4 var(--sans); padding: 12px 16px; border-radius: 2px; z-index: 20; max-width: calc(100% - 40px); }
 @media (prefers-reduced-motion: reduce) { .fillbar, .chev { transition: none; } }
+
+/* --- Accessibility: accent text uses the darker step; form fields get visible edges --- */
+.status.err, .msg.err, .brand em, .winner .big .price, .bar-row.best .amt, .acc-head .tot.best, .pill, .rated, .hist .amt, .hist .myrev.flag, .danger, .stars button[aria-checked="true"] { color: var(--accent-ink); }
+.primary { background: var(--accent-ink) !important; border-color: var(--accent-ink) !important; }
+.field, textarea, .toggle input { border-color: var(--field); }
+.chip, .pick button, .seg.mode button { border-color: var(--field); }
+button, .btn { min-height: 44px; }
+.quiet { min-height: 36px; }
+.tabs button { min-height: 44px; }
+/* --- Intro --- */
+.intro { display: grid; gap: 8px; margin-bottom: 36px; max-width: 780px; }
+.intro h1 { font: 400 30px/1.08 var(--serif); letter-spacing: -.02em; text-wrap: balance; }
+.intro .lede { margin: 0; color: var(--ink-2); font-size: 16px; }
+.steps { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); border-top: 1px solid var(--line); }
+.steps li { display: flex; gap: 10px; align-items: baseline; padding: 8px 16px 0 0; font-size: 13px; }
+.steps .label { color: var(--accent-ink); }
+@media (min-width: 900px) { .intro { margin-bottom: 64px; gap: 10px; } .intro h1 { font-size: 52px; } .steps li { font-size: 14px; } }
+/* --- Bill entry --- */
+.acc-head .nm { display: grid; gap: 2px; }
+.acc-head .when { font: 500 10px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
+.acc-head .state { font: 500 10px/1 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
+.acc-head .state.lead { color: var(--accent-ink); border: 1px solid var(--accent-ink); padding: 4px 6px; border-radius: 2px; }
+.acc-head .state.warn { color: var(--ink); border: 1px dashed var(--ink); padding: 4px 6px; border-radius: 2px; }
+.acc-body { display: grid; gap: 12px; padding: 4px 0 12px; }
+.seg.mode { margin: 4px 16px 0; }
+.seg.mode button { text-transform: none; letter-spacing: 0; font: 500 13px var(--sans); padding: 0 12px; }
+.fields .row:first-child { border-top: 1px solid var(--line); }
+.acc-body .status { padding: 0 16px; text-transform: none; letter-spacing: 0; font: 400 13px/1.45 var(--sans); }
+.row.missing input::placeholder { color: var(--accent-ink); opacity: 1; }
+.row.missing label::after { content: " · not found"; color: var(--accent-ink); }
+.review { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--ink); border-radius: 2px; background: var(--surface); }
+.review .head { padding-bottom: 6px; }
+/* --- Result --- */
+.context { margin: 0; padding: 14px 20px 0; font: 500 11px/1.6 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
+.ledger { list-style: none; margin: 0; padding: 4px 20px 8px; }
+.ledger li { display: grid; gap: 4px; padding: 12px 0; border-top: 1px solid var(--line); }
+.ledger .l-top { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: baseline; }
+.ledger .name { font-weight: 600; }
+.ledger .st { font: 500 10px/1 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
+.ledger .amt { font: 500 15px var(--mono); }
+.ledger li.lead .amt, .ledger li.lead .name { color: var(--accent-ink); }
+.ledger li.lead .l-rel::before { content: "■ "; color: var(--accent); }
+.ledger .track { margin: 2px 0; }
+.ledger li.lead .fillbar { background: var(--accent); }
+.ledger .l-rel { font-size: 13px; }
+.ledger .l-rel .warn { color: var(--ink); }
+.ledger .l-facts, .ledger .l-when { font: 400 12px/1.5 var(--mono); color: var(--ink-2); }
+.ledger li.unranked .name { color: var(--ink-2); }
+.estimate { margin: 0 20px 12px; padding: 12px 14px; border: 1px dashed var(--ink-2); border-radius: 2px; display: grid; gap: 6px; }
+.estimate p { margin: 0; font-size: 14px; }
+.fair { margin: 0 20px 12px; font-size: 14px; color: var(--ink-2); }
+.ledger-note { padding: 0 20px 14px; }
+/* --- Mobile summary bar --- */
+.summary-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; display: flex; align-items: center; gap: 12px; justify-content: space-between;
+  background: var(--surface); border-top: 1px solid var(--ink);
+  padding: 8px max(20px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); }
+.summary-bar p { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 14px; min-width: 0; }
+.summary-bar b { font: 500 16px var(--mono); color: var(--accent-ink); }
+@media (min-width: 900px) { .summary-bar { display: none !important; } }
+@media (max-width: 899px) { body { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); } .toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); } }
+/* --- Discover empty states --- */
+.empty-cta { display: grid; gap: 10px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.empty-cta h3 { font: 400 26px/1.1 var(--serif); letter-spacing: -.02em; margin: 0; }
+.empty-cta p { margin: 0; color: var(--ink-2); font-size: 14px; max-width: 48ch; }
+.empty-cta button { width: fit-content; }
 </style>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -280,6 +347,15 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
 
   <!-- Main app -->
   <div class="view" id="view-app" hidden>
+    <section class="intro" id="intro" aria-labelledby="intro-h">
+      <h1 id="intro-h">Find the cheapest way to get your food delivered.</h1>
+      <p class="lede">Compare what Swiggy, Zomato and other platforms actually charge at checkout.</p>
+      <ol class="steps">
+        <li><span class="label">1</span>Select your restaurant and dish.</li>
+        <li><span class="label">2</span>Enter the checkout amount from each platform.</li>
+        <li><span class="label">3</span>See which platform offers the cheapest total.</li>
+      </ol>
+    </section>
     <!-- Compare -->
     <div id="pane-compare" role="tabpanel" aria-labelledby="tab-compare" class="split compare">
       <section class="a-order" aria-labelledby="order-cap">
@@ -300,12 +376,15 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
       <section class="a-result" aria-live="polite" aria-labelledby="res-cap">
         <div class="head"><h2 id="res-cap">Cheapest now</h2><span class="label">Total to pay</span></div>
         <div class="result">
+          <p class="context" id="context"></p>
           <div class="winner" id="winner"></div>
-          <div class="strip" id="strip"></div>
+          <ol class="ledger" id="ledger" aria-label="Every app, cheapest first"></ol>
+          <div id="extra"></div>
+          <p class="foot ledger-note">Times show when each price was entered. Prices on the apps can change, and nothing here is live.</p>
           <div class="actions">
             <span class="tag" id="saveStatus"></span>
-            <a class="btn" id="directLink" target="_blank" rel="noopener" hidden>Own site ↗</a>
-            <button type="button" id="saveBtn">Save</button>
+            <a class="btn" id="directLink" target="_blank" rel="noopener" hidden>Find restaurant online ↗</a>
+            <button type="button" id="saveBtn">Save comparison</button>
             <button type="button" class="primary" id="orderBtn">I ordered this</button>
           </div>
           <div class="order-panel sep" id="orderPanel" hidden>
@@ -325,7 +404,7 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
       <section class="a-bills" aria-labelledby="bill-cap">
         <div class="head"><h2 id="bill-cap">Each app’s bill</h2><span class="label" id="billsLabel"></span></div>
         <div class="group" id="bills"></div>
-        <p class="foot">Screenshot the bill in each app and use “From screenshot”. Cropped to the bill lines reads best. Enter the bill exactly as the app shows it, membership savings included.</p>
+        <p class="foot">The final amount at checkout is enough. Add a breakdown, or read one from a screenshot, if you want to see where the difference comes from. Enter the bill exactly as the app shows it, membership savings included.</p>
         <div class="group">
           <details class="more" id="appsMore">
             <summary>Apps and memberships <span class="tag" id="appsSummary"></span><span class="chev" aria-hidden="true">›</span></summary>
@@ -380,6 +459,10 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
   </footer>
 </div>
 
+<div class="summary-bar" id="summaryBar" hidden>
+  <p id="sumText" aria-live="polite"></p>
+  <button type="button" id="sumBtn">See comparison</button>
+</div>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script>
@@ -394,7 +477,7 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
                  const s = (dish || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
                  return `https://www.zomato.com/${c.zomato}/delivery${s ? "/dish-" + s : ""}`; } },
     magicpin:{ name: "magicpin",   url: () => "https://magicpin.in/" },
-    zepto:   { name: "Zepto Café", url: () => "https://www.zeptonow.com/" },
+    zepto:   { name: "Zepto Café", site: "Zepto", url: () => "https://www.zeptonow.com/" },
     ownly:   { name: "Ownly", appOnly: true },
     swish:   { name: "Swish", appOnly: true },
   };
@@ -409,12 +492,6 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
     { id: "pune",      name: "Pune",      zomato: "pune",      apps: ["swiggy","zomato","magicpin","zepto"] },
     { id: "other",     name: "Other…",    zomato: null,        apps: ["swiggy","zomato","magicpin"] },
   ];
-  const FIELDS = [["item","Item total","₹0"],["delivery","Delivery fee","₹0"],["fees","Platform, packing, GST","₹0"],["off","Discount","− ₹0"],["eta","ETA (min)","—"]];
-  const EXAMPLE = {
-    swiggy:   { item: 349, delivery: 39, fees: 31, off: 60, eta: 34 },
-    zomato:   { item: 359, delivery: 30, fees: 34, off: 100, eta: 38 },
-    magicpin: { item: 329, delivery: 45, fees: 22, off: 50, eta: 45 },
-  };
   const STAR_WORDS = ["", "Bad", "Not great", "Okay", "Good", "Loved it"];
   const KEY = "cheapest-plate-v1", HKEY = "cheapest-plate-history", TKEY = "nomnom-tab";
   const $ = (id) => document.getElementById(id);
@@ -431,12 +508,86 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
     return new Date(ts).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
   }
 
+  // ---------- Bills: one model, one calculation ----------
+  // A price entry: { mode: "quick" | "detail", pay, item, delivery, platform, packaging, gst, off, eta, note, at, src }
+  // Every amount is a number or "" (not entered). "" is never read as ₹0; a typed 0 is.
+  const PARTS = [["item", "Item subtotal"], ["delivery", "Delivery fee"], ["platform", "Platform fee"], ["packaging", "Packaging fee"], ["gst", "GST and other charges"], ["off", "Discounts and coupons"]];
+  const EXAMPLE = {
+    swiggy:   { mode: "quick", pay: 359, eta: 34 },
+    zomato:   { mode: "quick", pay: 323, eta: 38 },
+    magicpin: { mode: "detail", item: 329, delivery: 45, platform: 6, packaging: 10, gst: 16, off: 50, pay: 356, eta: 45 },
+  };
+  const has = (v) => v !== "" && v !== null && v !== undefined && isFinite(+v);
+  const num = (v) => has(v) ? +v : null;
+  const round2 = (n) => Math.round(n * 100) / 100;
+  // Upgrade entries saved by older versions: { item, delivery, fees, off, eta } with a combined "fees" field.
+  function normalizeEntry(p) {
+    if (!p || typeof p !== "object") return {};
+    const q = { ...p };
+    if ("fees" in q) { if (!has(q.gst) && has(q.fees)) q.gst = q.fees; delete q.fees; q.mode ||= "detail"; }
+    if (q.mode !== "quick" && q.mode !== "detail") q.mode = PARTS.some(([k]) => has(q[k])) ? "detail" : "quick";
+    return q;
+  }
+  // The single source of truth for what a bill costs and how far it can be trusted.
+  // status: "complete" (final amount known and the breakdown agrees or is fully entered),
+  //         "total"    (final amount known, breakdown missing or not matching),
+  //         "incomplete" (some lines, no reliable final amount), "empty".
+  function billOf(raw) {
+    const p = normalizeEntry(raw);
+    const pay = num(p.pay), entered = PARTS.filter(([k]) => has(p[k])).map(([k]) => k);
+    const v = (k) => num(p[k]) ?? 0;
+    const lines = v("item") + v("delivery") + v("platform") + v("packaging") + v("gst") - v("off");
+    const other = ["platform", "packaging", "gst"].some(k => has(p[k])) ? v("platform") + v("packaging") + v("gst") : null;
+    const out = { p, mode: p.mode, pay, entered, sum: entered.length ? round2(lines) : null, gap: null, payable: null, status: "empty",
+      delivery: num(p.delivery), other, off: num(p.off), eta: num(p.eta), at: p.at || null, src: p.src || null };
+    if (p.mode === "quick" || !entered.length) {
+      if (pay !== null) { out.status = "total"; out.payable = pay; }
+      else if (entered.length && p.mode === "detail") out.status = "incomplete";
+      return out;
+    }
+    if (pay !== null) {
+      out.payable = pay; out.gap = round2(pay - lines);
+      out.status = entered.includes("item") && Math.abs(out.gap) < 1 ? "complete" : "total";
+    } else if (entered.length === PARTS.length) { out.payable = round2(lines); out.status = "complete"; }
+    else out.status = "incomplete";
+    if (out.payable !== null && out.payable <= 0) { out.status = "incomplete"; out.payable = null; }
+    return out;
+  }
+  const STATUS = { complete: "Complete", total: "Total only", incomplete: "Incomplete", empty: "Not entered" };
+  const rankable = (b) => b.status === "complete" || b.status === "total";
+  function ranking() {
+    const rows = appList().filter(a => isOn(a.id)).map(a => ({ a, b: billOf(state.prices[a.id]) }));
+    const priced = rows.filter(r => rankable(r.b)).sort((x, y) => x.b.payable - y.b.payable || (x.b.eta ?? 999) - (y.b.eta ?? 999));
+    const min = priced.length ? priced[0].b.payable : null;
+    const tied = priced.filter(r => Math.abs(r.b.payable - min) < 0.5);
+    return { rows, priced, min, tied };
+  }
+  function fmtWhen(ts) {
+    if (!ts) return "";
+    const d = new Date(ts), now = new Date(), y = new Date(now); y.setDate(now.getDate() - 1);
+    const time = d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }).replace(/\s?(am|pm)$/i, (m, x) => " " + x.toUpperCase());
+    const day = d.toDateString() === now.toDateString() ? "today" : d.toDateString() === y.toDateString() ? "yesterday" : d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+    return `Entered ${day}, ${time}`;
+  }
+  const money2 = (n) => "₹" + (Math.round(n * 100) / 100).toLocaleString("en-IN", { minimumFractionDigits: Number.isInteger(round2(n)) ? 0 : 2, maximumFractionDigits: 2 });
+  const pct = (diff, of) => (Math.round(diff / of * 1000) / 10).toFixed(1);
+  // Keep digits and one decimal point, at most 2 decimals, at most ₹1,00,000.
+  function cleanAmount(s) {
+    let t = String(s).replace(/[^\d.]/g, "");
+    const i = t.indexOf("."); if (i >= 0) t = t.slice(0, i + 1) + t.slice(i + 1).split(".")[0].slice(0, 2);
+    if (t && +t > 100000) t = "100000";
+    return t;
+  }
+
   // ---------- State ----------
   let state = Object.assign({
     city: "bengaluru", otherCity: "", area: "", dish: "Chicken biryani", variant: "", rest: "",
     enabled: {}, custom: [], perks: {}, prices: JSON.parse(JSON.stringify(EXAMPLE)), example: true
   }, lsGet(KEY) || {});
   state.perks ||= {}; if (typeof state.variant !== "string") state.variant = "";
+  // Older saves used { item, delivery, fees, off }. Upgrade in place; the old example data is replaced outright.
+  if (state.example && Object.values(state.prices || {}).some(p => p && "fees" in p)) state.prices = JSON.parse(JSON.stringify(EXAMPLE));
+  state.prices = Object.fromEntries(Object.entries(state.prices || {}).map(([k, p]) => [k, normalizeEntry(p)]));
   let history = lsGet(HKEY) || [];
   let user = null, profile = null, sb = null;
   let tab = ["compare","discover","history"].includes(lsGet(TKEY)) ? lsGet(TKEY) : "compare";
@@ -455,16 +606,6 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
   const appList = () => [...city().apps.map(id => ({ id, ...APPS[id] })), ...state.custom.map(n => ({ id: "c:" + n, name: n, custom: true }))];
   const isOn = (id) => state.enabled[state.city + ":" + id] !== false;
   const hasPerk = (a) => !!(a.perk && state.perks[a.perk]);
-  function total(a, p) {
-    if (!p || !(+p.item > 0)) return null;
-    // The bill is the truth: a member's bill already shows free delivery or a membership saving, so nothing more is taken off.
-    return (+p.item || 0) + (+p.delivery || 0) + (+p.fees || 0) - (+p.off || 0);
-  }
-  function ranking() {
-    const rows = appList().filter(a => isOn(a.id)).map(a => ({ a, p: state.prices[a.id], t: total(a, state.prices[a.id]), eta: +(state.prices[a.id] || {}).eta || null }));
-    return { rows, priced: rows.filter(r => r.t !== null).sort((x, y) => x.t - y.t || (x.eta || 999) - (y.eta || 999)) };
-  }
-
   // ---------- History storage (Supabase when signed in, else this browser) ----------
   const COLS = "id,created_at,city,dish,variant,restaurant,winner,total,saved,ordered_from,price,rating,review,review_status";
   const fromRow = (r) => ({ id: r.id, at: Date.parse(r.created_at), city: r.city, dish: r.dish, variant: r.variant, rest: r.restaurant, winner: r.winner, total: r.total, saved: r.saved,
@@ -561,6 +702,7 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
     ["compare","discover","history"].forEach(k => { $("pane-" + k).hidden = k !== t; $("tab-" + k).setAttribute("aria-selected", k === t); $("tab-" + k).tabIndex = k === t ? 0 : -1; });
     if (t === "discover") { renderDiscover(); loadDiscover(); }
     if (t === "history") renderHistory();
+    renderSummaryBar(ranking());
   }
   function renderLogin() {
     $("loginBox").hidden = !configured; $("notConfigured").hidden = configured;
@@ -595,96 +737,221 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
     const on = apps.filter(a => isOn(a.id)).length, perks = ["perkSwiggy","perkZomato"].filter(k => state.perks[k]).length;
     $("appsSummary").textContent = `${on} apps${perks ? ` · ${perks} membership${perks > 1 ? "s" : ""}` : ""}`;
   }
-  function searchLink(a) {
-    if (a.appOnly || a.custom || !a.url) return `<span class="tag">App only</span>`;
-    const q = [state.rest.trim(), state.dish.trim()].filter(Boolean).join(" ");
-    return `<a class="btn quiet" href="${esc(a.url(state.rest.trim() || q, city(), state.dish.trim()))}" target="_blank" rel="noopener">Search ↗</a>`;
+  // Platform link: say exactly where it goes.
+  function platformLink(a) {
+    if (a.custom) return "";
+    if (a.appOnly) return `<span class="tag">App only — no website</span>`;
+    const dish = state.dish.trim(), rest = state.rest.trim();
+    if (a.id === "swiggy" && (dish || rest)) return `<a class="btn quiet" href="${esc(APPS.swiggy.url(rest || dish))}" target="_blank" rel="noopener">Search ${rest ? "restaurant" : "dish"} on Swiggy ↗</a>`;
+    if (a.id === "zomato" && dish && city().zomato) return `<a class="btn quiet" href="${esc(APPS.zomato.url("", city(), dish))}" target="_blank" rel="noopener">Search dish on Zomato ↗</a>`;
+    const home = a.id === "zomato" ? "https://www.zomato.com/" : a.id === "swiggy" ? "https://www.swiggy.com/" : a.url();
+    return `<a class="btn quiet" href="${esc(home)}" target="_blank" rel="noopener">Open ${esc(a.site || a.name)} ↗</a>`;
+  }
+  const amountInput = (id, k, label, val, hint) => `<div class="row sep"><label for="${esc(id)}-${k}">${label}</label>
+    <input id="${esc(id)}-${k}" data-k="${k}" inputmode="decimal" autocomplete="off" placeholder="${hint || "Not entered"}" value="${esc(has(val) ? val : "")}"></div>`;
+  function billStatusLine(b) {
+    if (b.status === "complete") return b.pay !== null && b.mode === "detail" ? `Complete — the lines add up to ${money2(b.payable)}.` : `Complete — every line entered, total ${money2(b.payable)}.`;
+    if (b.status === "total") return b.mode === "detail" && b.gap !== null && b.entered.length
+      ? `Total only — the lines entered come to ${money2(b.sum)}, ${money2(Math.abs(b.gap))} ${b.gap > 0 ? "less" : "more"} than the final amount. The final amount is used.`
+      : "Total only — final amount entered, no breakdown.";
+    if (b.status === "incomplete") return "Incomplete — add the final amount payable, or fill every line (type 0 for none). Not ranked yet.";
+    return "";
+  }
+  function billBody(a) {
+    const id = a.id, p = normalizeEntry(state.prices[id]), b = billOf(p), quick = p.mode !== "detail";
+    return `
+      <div class="seg mode" role="group" aria-label="${esc(a.name)} entry mode">
+        <button type="button" data-mode="quick" aria-pressed="${quick}">Quick: final amount</button>
+        <button type="button" data-mode="detail" aria-pressed="${!quick}">Detailed breakdown</button>
+      </div>
+      <div class="fields">
+        ${quick ? "" : PARTS.map(([k, label]) => amountInput(id, k, label + (k === "off" ? " (−)" : ""), p[k])).join("")}
+        ${amountInput(id, "pay", "Final amount payable", p.pay, quick ? "₹ at checkout" : "From the bill, if shown")}
+        <div class="row sep"><label for="${esc(id)}-eta">Delivery time</label><input id="${esc(id)}-eta" data-k="eta" inputmode="numeric" autocomplete="off" placeholder="Minutes, optional" value="${esc(has(p.eta) ? p.eta : "")}"></div>
+        <div class="row sep"><label for="${esc(id)}-note">Note</label><input id="${esc(id)}-note" data-k="note" maxlength="80" autocomplete="off" placeholder="Optional, e.g. coupon used" value="${esc(p.note || "")}"></div>
+      </div>
+      <p class="status" data-billstatus>${esc(billStatusLine(b))}</p>
+      <div class="filler">
+        <div class="btns">
+          <button type="button" data-shot>From screenshot</button>
+          <button type="button" data-pastetoggle>Paste bill text</button>
+          ${platformLink(a)}
+          <input type="file" accept="image/*" data-file hidden aria-label="Choose a screenshot of the ${esc(a.name)} bill">
+          <button type="button" class="quiet" data-clear style="margin-left:auto">Clear</button>
+          ${a.custom ? `<button type="button" class="quiet" data-remove="${esc(a.name)}">Remove app</button>` : ""}
+        </div>
+        <div data-pastebox hidden style="display:grid;gap:8px">
+          <label class="lbl" for="${esc(id)}-paste">Bill text</label>
+          <textarea id="${esc(id)}-paste" placeholder="Item Total ₹349&#10;Delivery Fee ₹39&#10;Platform Fee ₹10&#10;GST and Restaurant Charges ₹21&#10;Item Discount −₹60&#10;To Pay ₹359"></textarea>
+          <div class="btns"><button type="button" class="primary" data-parse>Read the text</button></div>
+        </div>
+        <div data-review hidden></div>
+        <p class="status" data-status role="status"></p>
+      </div>`;
   }
   function renderBills() {
     const apps = appList().filter(a => isOn(a.id));
     $("bills").innerHTML = apps.map(a => {
-      const p = state.prices[a.id] || {}, open = openBill === a.id;
-      return `<div class="acc bill" data-id="${esc(a.id)}" ${open ? "open" : ""}>
-        <button type="button" class="acc-head" aria-expanded="${open}" data-toggle><span class="nm">${esc(a.name)}</span><span class="pill" hidden>Cheapest</span><span class="tot">—</span><span class="chev" aria-hidden="true">›</span></button>
-        <div class="acc-body" ${open ? "" : "hidden"}>
-          ${FIELDS.map(([k, label, ph]) => `<div class="row sep"><label for="${esc(a.id)}-${k}">${label}</label>
-            <input id="${esc(a.id)}-${k}" data-k="${k}" inputmode="decimal" placeholder="${ph}" value="${esc(p[k] ?? "")}"></div>`).join("")}
-          <div class="filler sep">
-            <div class="btns">
-              <button type="button" data-shot>From screenshot</button>
-              <button type="button" data-pastetoggle>Paste text</button>
-              ${searchLink(a)}
-              <input type="file" accept="image/*" data-file hidden>
-              ${a.custom ? `<button type="button" class="quiet" data-remove="${esc(a.name)}" style="margin-left:auto;color:var(--ink-2)">Remove</button>` : ""}
-            </div>
-            <div data-pastebox hidden style="display:grid;gap:6px">
-              <textarea aria-label="Paste ${esc(a.name)} bill text" placeholder="Item Total ₹349&#10;Delivery Fee ₹39&#10;Platform Fee ₹10&#10;GST and Restaurant Charges ₹21&#10;Item Discount −₹60&#10;To Pay ₹359"></textarea>
-              <div class="btns"><button type="button" class="primary" data-parse>Fill from text</button></div>
-            </div>
-            <span class="status" data-status></span>
-          </div>
-        </div>
+      const open = openBill === a.id;
+      return `<div class="acc bill" data-id="${esc(a.id)}" id="bill-${esc(a.id)}" ${open ? "open" : ""}>
+        <button type="button" class="acc-head" aria-expanded="${open}" aria-controls="body-${esc(a.id)}" data-toggle>
+          <span class="nm">${esc(a.name)}<span class="when" data-when></span></span><span class="state" data-state></span><span class="tot">—</span><span class="chev" aria-hidden="true">›</span></button>
+        <div class="acc-body" id="body-${esc(a.id)}" ${open ? "" : "hidden"}>${open ? billBody(a) : ""}</div>
       </div>`;
     }).join("") || `<p class="empty-note">Turn on at least one app under “Apps and memberships”.</p>`;
   }
-  let cityStats = null;   // for the "usually costs" hint
-  function renderResult() {
-    const { rows, priced } = ranking();
-    const best = priced[0], max = Math.max(...priced.map(r => r.t), 1);
-    const what = [state.dish.trim(), state.variant.trim() && "(" + state.variant.trim() + ")", state.rest.trim() && "from " + state.rest.trim()].filter(Boolean).join(" ") || "Your order";
-    if (!best) {
-      $("winner").className = "winner empty";
-      $("winner").innerHTML = `<span class="eyebrow">No prices yet</span><span class="big"><span class="app">Fill a bill to compare</span></span><span class="note">Open an app under “Each app’s bill” and enter or screenshot its total.</span>`;
-    } else {
-      const next = priced[1], worst = priced[priced.length - 1];
-      let note = priced.length === 1 ? "Add another app’s price to compare." :
-        `${money(next.t - best.t)} less than ${esc(next.a.name)}` + (worst !== next ? `, ${money(worst.t - best.t)} less than ${esc(worst.a.name)}` : "") + ".";
-      if (best.eta) note += ` ~${best.eta} min.`;
-      let hint = "";
-      for (const r of rows) {
-        if (!r.a.perk || hasPerk(r.a) || r.t === null || r === best || !(+r.p.delivery)) continue;
-        const w = r.t - (+r.p.delivery);
-        if (w < best.t) { hint = `With ${r.a.perkName}, ${r.a.name} would be ${money(w)}, the cheapest.`; break; }
-      }
-      let fair = "";
-      const d = [state.dish.trim(), state.variant.trim()].filter(Boolean).join(" — ").toLowerCase();
-      const typ = state.dish.trim() && cityStats && (cityStats.dishes || []).find(x => x.name.toLowerCase() === d && x.typical_price);
-      if (typ) {
-        const diff = best.t - typ.typical_price;
-        fair = `People in ${esc(cityName())} usually pay ${money(typ.typical_price)} for this. ` +
-          (Math.abs(diff) < 10 ? "This is about normal." : diff < 0 ? `<b style="color:var(--save)">${money(-diff)} below usual.</b>` : `<b style="color:var(--warn)">${money(diff)} above usual.</b>`);
-      }
-      $("winner").className = "winner";
-      $("winner").innerHTML = `<span class="eyebrow">${esc(what)} · ${esc(cityName())}</span>
-        <span class="big"><span class="app">${esc(best.a.name)}</span><span class="price">${money(best.t)}</span></span><span class="note">${note}</span>
-        ${hint ? `<span class="hint">${esc(hint)}</span>` : ""}${fair ? `<span class="fair">${fair}</span>` : ""}`;
-    }
-    $("strip").hidden = !priced.length;
-    $("strip").innerHTML = priced.map(r => {
-      const cls = r === best ? "bar-row best" : r.t === null ? "bar-row none" : "bar-row";
-      const w = r.t === null ? 0 : Math.max(4, (r.t / max) * 100);
-      return `<div class="${cls}"><span class="name">${esc(r.a.name)}</span><span class="track" aria-hidden="true"><span class="fillbar" style="width:${w}%"></span></span>
-        <span class="amt">${r.t === null ? "—" : money(r.t)}</span></div>`;
-    }).join("");
+  function refreshBillHeads(rk) {
     document.querySelectorAll(".bill").forEach(el => {
-      const a = appList().find(x => x.id === el.dataset.id);
-      const t = a ? total(a, state.prices[a.id]) : null;
-      const tot = el.querySelector(".tot");
-      tot.textContent = t === null ? "Add price" : money(t);
-      tot.classList.toggle("empty", t === null);
-      const isBest = best && el.dataset.id === best.a.id && priced.length > 1;
-      tot.classList.toggle("best", !!isBest);
-      el.querySelector(".pill").hidden = !isBest;
+      const r = rk.rows.find(x => x.a.id === el.dataset.id); if (!r) return;
+      const b = r.b, tot = el.querySelector(".tot"), st = el.querySelector("[data-state]");
+      const isBest = rk.priced.length > 1 && rankable(b) && rk.tied.length === 1 && rk.tied[0] === r;
+      const isTie = rk.priced.length > 1 && rk.tied.length > 1 && rk.tied.includes(r);
+      tot.textContent = rankable(b) ? money2(b.payable) : b.status === "incomplete" ? "—" : "Add price";
+      tot.className = "tot" + (rankable(b) ? "" : " empty") + (isBest || isTie ? " best" : "");
+      st.textContent = isBest ? "Cheapest" : isTie ? "Tied" : b.status === "empty" ? "" : STATUS[b.status];
+      st.className = "state" + (isBest || isTie ? " lead" : b.status === "incomplete" ? " warn" : "");
+      el.querySelector("[data-when]").textContent = b.at && b.status !== "empty" ? " · " + fmtWhen(b.at).replace("Entered ", "") : "";
+      const line = el.querySelector("[data-billstatus]"); if (line) line.textContent = billStatusLine(b);
     });
+  }
+
+  let cityStats = null;   // for the "usually costs" hint
+  function contextLine() {
+    const bits = [];
+    bits.push(state.rest.trim() ? esc(state.rest.trim()) : "Restaurant not given");
+    bits.push(state.dish.trim() ? esc(state.dish.trim()) + (state.variant.trim() ? ` (${esc(state.variant.trim())})` : "") : "Dish not given");
+    bits.push(areaLabel() ? esc(areaLabel()) + ", " + esc(cityName()) : esc(cityName()) + ", locality not given");
+    const perks = [["perkSwiggy", "Swiggy One"], ["perkZomato", "Zomato Gold"]].filter(([k]) => state.perks[k]).map(([, n]) => n);
+    bits.push(perks.length ? "Member: " + perks.join(", ") : "No membership stated");
+    return bits.join(" · ");
+  }
+  function renderResult() {
+    const rk = ranking(), { rows, priced, tied } = rk;
+    const best = priced[0], max = Math.max(...priced.map(r => r.b.payable), 1);
+    const incomplete = rows.filter(r => r.b.status === "incomplete");
+    $("context").innerHTML = contextLine();
+    const w = $("winner");
+    if (!priced.length) {
+      w.className = "winner empty";
+      w.innerHTML = `<span class="eyebrow">${incomplete.length ? "Not enough information yet" : "No prices yet"}</span>
+        <span class="big"><span class="app">${incomplete.length ? "Add the final amounts" : "Enter what each app charges"}</span></span>
+        <span class="note">${incomplete.length ? `${incomplete.map(r => esc(r.a.name)).join(", ")} ${incomplete.length > 1 ? "have" : "has"} only part of a bill. A ranking needs the final amount payable.` : "Open an app under “Each app’s bill” and type the final amount at checkout. That’s enough to compare."}</span>`;
+    } else if (priced.length === 1) {
+      w.className = "winner";
+      w.innerHTML = `<span class="eyebrow">Only one checkout price so far</span>
+        <span class="big"><span class="app">${esc(best.a.name)}</span><span class="price">${money2(best.b.payable)}</span></span>
+        <span class="note">Add another app’s final amount to see which is cheaper.</span>`;
+    } else if (tied.length > 1) {
+      const next = priced[tied.length];
+      w.className = "winner";
+      w.innerHTML = `<span class="eyebrow">Tie for cheapest</span>
+        <span class="big"><span class="app">${tied.map(r => esc(r.a.name)).join(" and ")}</span><span class="price">${money2(best.b.payable)}</span></span>
+        <span class="note">Same final amount on ${tied.length} apps.${next ? ` ${esc(next.a.name)} costs ${money2(next.b.payable - best.b.payable)} more.` : ""}${tied.some(r => r.b.eta) ? " Delivery time may decide it." : ""}</span>`;
+    } else {
+      const next = priced[1], d = next.b.payable - best.b.payable;
+      w.className = "winner";
+      w.innerHTML = `<span class="eyebrow">Cheapest checkout price</span>
+        <span class="big"><span class="app">${esc(best.a.name)}</span><span class="price">${money2(best.b.payable)}</span></span>
+        <span class="note">${money2(d)} less than ${esc(next.a.name)} (${money2(next.b.payable)}). ${esc(best.a.name)} is about ${pct(d, next.b.payable)}% cheaper.${best.b.eta ? ` About ${best.b.eta} min.` : ""}</span>`;
+    }
+    // Membership: an illustrative estimate only, never part of the ranking.
+    let est = "";
+    if (priced.length) {
+      for (const r of rows) {
+        const a = r.a, b = r.b;
+        if (!a.perk || state.perks[a.perk] || !rankable(b) || !(b.delivery > 0)) continue;
+        const guess = b.payable - b.delivery;
+        if (guess < best.b.payable - 0.5) {
+          est = `<div class="estimate"><span class="label">Illustrative estimate</span>
+            <p>If ${esc(a.perkName)} waived the full ${money2(b.delivery)} delivery fee on this bill, ${esc(a.name)} would be about ${money2(guess)}, below today’s cheapest ${money2(best.b.payable)}.</p>
+            <p class="foot">Assumes the whole delivery fee is waived and nothing else changes. Actual savings depend on membership eligibility and checkout conditions such as distance, minimum order value and restaurant.</p></div>`;
+          break;
+        }
+      }
+    }
+    let fair = "";
+    const dk = [state.dish.trim(), state.variant.trim()].filter(Boolean).join(" — ").toLowerCase();
+    const typ = best && state.dish.trim() && cityStats && (cityStats.dishes || []).find(x => x.name.toLowerCase() === dk && x.typical_price);
+    if (typ) {
+      const diff = best.b.payable - typ.typical_price;
+      fair = `<p class="fair">Logged orders in ${esc(cityName())} put this at about ${money(typ.typical_price)} (median of ${typ.orders} contribution${typ.orders > 1 ? "s" : ""}). ` +
+        (Math.abs(diff) < 10 ? "Today’s price is about the same." : diff < 0 ? `Today’s is <b>${money(-diff)} lower</b>.` : `Today’s is <b>${money(diff)} higher</b>.`) + `</p>`;
+    }
+    $("extra").innerHTML = est + fair;
+    // The ledger: every app, ranked ones first, with what is known about each bill.
+    const order = [...priced, ...rows.filter(r => !rankable(r.b) && r.b.status !== "empty")];
+    $("ledger").hidden = !order.length;
+    $("ledger").innerHTML = order.map(r => {
+      const b = r.b, ranked = rankable(b), lead = ranked && tied.includes(r) && priced.length > 1;
+      const diff = ranked && best ? b.payable - best.b.payable : null;
+      const rel = !ranked ? `<span class="warn">Not ranked — ${b.status === "incomplete" ? "final amount missing" : ""}</span>`
+        : priced.length < 2 ? "" : diff < 0.5 ? (tied.length > 1 ? "Tied for cheapest" : "Cheapest") : `+${money2(diff)} · ${pct(diff, b.payable)}% more than ${esc(best.a.name)}`;
+      const facts = [b.delivery !== null ? `Delivery ${money2(b.delivery)}` : "", b.other !== null ? `Other charges ${money2(b.other)}` : "", b.off !== null ? `Discounts −${money2(b.off)}` : "", b.eta ? `${b.eta} min` : ""].filter(Boolean);
+      const width = ranked ? Math.max(4, (b.payable / max) * 100) : 0;
+      return `<li class="${lead ? "lead" : ""}${ranked ? "" : " unranked"}">
+        <div class="l-top"><span class="name">${esc(r.a.name)}</span><span class="st">${STATUS[b.status]}</span><span class="amt">${ranked ? money2(b.payable) : "—"}</span></div>
+        ${ranked ? `<span class="track" aria-hidden="true"><span class="fillbar" style="width:${width}%"></span></span>` : ""}
+        <div class="l-rel">${rel}</div>
+        ${facts.length ? `<div class="l-facts">${facts.join(" · ")}</div>` : ""}
+        ${b.at ? `<div class="l-when">${esc(fmtWhen(b.at))}${b.src === "screenshot" ? " · read from screenshot" : b.src === "paste" ? " · read from pasted text" : ""}${b.p.note ? " · " + esc(b.p.note) : ""}</div>` : ""}
+      </li>`;
+    }).join("");
+    refreshBillHeads(rk);
     $("billsLabel").textContent = `${priced.length} of ${rows.length} priced`;
     $("orderLabel").textContent = areaLabel() || "";
     $("exampleBanner").hidden = !state.example;
-    $("saveBtn").disabled = priced.length < 2 || state.example;
+    const sig = compareSig();
+    $("saveBtn").disabled = priced.length < 2 || state.example || sig === lastSavedSig;
+    $("saveBtn").textContent = sig === lastSavedSig ? "Saved" : "Save comparison";
     $("orderBtn").disabled = !priced.length || state.example;
     if (!$("orderPanel").hidden) renderOrderPanel();
-    const r = state.rest.trim();
-    $("directLink").hidden = !r;
-    if (r) $("directLink").href = "https://www.google.com/search?q=" + encodeURIComponent(`${r} ${cityName()} order online`);
+    const rest = state.rest.trim();
+    $("directLink").hidden = !rest;
+    if (rest) $("directLink").href = "https://www.google.com/search?q=" + encodeURIComponent(`${rest} ${cityName()} order online`);
+    renderSummaryBar(rk);
+  }
+  // Mobile: a slim bar with the current cheapest verified price.
+  function renderSummaryBar(rk) {
+    const bar = $("summaryBar");
+    bar.hidden = tab !== "compare" || $("view-app").hidden;
+    const { priced, tied, rows } = rk;
+    $("sumText").innerHTML = !priced.length ? `No verified price yet <span class="label">${priced.length}/${rows.length} priced</span>`
+      : priced.length === 1 ? `${esc(priced[0].a.name)} <b>${money2(priced[0].b.payable)}</b> <span class="label">only price · 1/${rows.length}</span>`
+      : tied.length > 1 ? `Tie <b>${money2(priced[0].b.payable)}</b> <span class="label">${priced.length}/${rows.length} priced</span>`
+      : `${esc(priced[0].a.name)} <b>${money2(priced[0].b.payable)}</b> <span class="label">${state.example ? "example prices" : "cheapest"} · ${priced.length}/${rows.length} priced</span>`;
+  }
+  let lastSavedSig = null;
+  const compareSig = () => JSON.stringify([state.city, state.dish.trim(), state.variant.trim(), state.rest.trim(), ranking().priced.map(r => [r.a.id, r.b.payable])]);
+
+  // ---------- Reviewing what OCR or pasted text found ----------
+  const REVIEW = [...PARTS, ["pay", "Final amount payable"]];
+  function showReview(card, found, src) {
+    const id = card.dataset.id, box = card.querySelector("[data-review]");
+    const draft = { mode: "detail" };
+    REVIEW.forEach(([k]) => draft[k] = has(found[k]) ? found[k] : "");
+    if (has(found.eta)) draft.eta = found.eta;
+    box.dataset.src = src;
+    const missing = REVIEW.filter(([k]) => !has(draft[k])).map(([, l]) => l);
+    box.innerHTML = `<div class="review">
+        <div class="head"><h3 class="serif" style="font-size:22px">Check what was read</h3><span class="label">${src === "screenshot" ? "Read on your device" : "From pasted text"}</span></div>
+        <p class="foot">${src === "screenshot" ? "Your screenshot is processed on your device and never uploaded. " : ""}Reading can be wrong, so compare each line with the bill and correct it. Empty means not found; type 0 if the bill shows none.</p>
+        <div class="group">${REVIEW.map(([k, l]) => `<div class="row${has(draft[k]) ? "" : " missing"}"><label for="${esc(id)}-rv-${k}">${l}${k === "off" ? " (−)" : ""}</label>
+          <input id="${esc(id)}-rv-${k}" data-rk="${k}" inputmode="decimal" autocomplete="off" placeholder="Not found" value="${esc(draft[k])}"></div>`).join("")}</div>
+        <p class="status" data-rvstatus></p>
+        <div class="btns" style="justify-content:flex-end"><button type="button" class="quiet" data-rvcancel>Discard</button><button type="button" class="primary" data-rvok>Use these values</button></div>
+      </div>`;
+    box.hidden = false;
+    box._draft = draft;
+    updateReviewStatus(box, missing);
+    box.querySelector("input").focus();
+  }
+  function updateReviewStatus(box, missing) {
+    const b = billOf(box._draft), el = box.querySelector("[data-rvstatus]");
+    const miss = missing ?? REVIEW.filter(([k]) => !has(box._draft[k])).map(([, l]) => l);
+    el.className = "status" + (b.status === "complete" ? "" : " err");
+    el.textContent = (b.status === "complete" ? "Lines and final amount agree. " : b.status === "total" ? "Will be saved as “Total only”: the lines don’t confirm the final amount. "
+      : b.status === "incomplete" ? "Will be saved as “Incomplete”: no final amount, so it won’t be ranked. " : "Nothing to save yet. ")
+      + (miss.length ? `Not found: ${miss.join(", ")}.` : "");
   }
 
   // ---------- Ordering, ratings, reviews ----------
@@ -697,7 +964,7 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
     const { priced } = ranking();
     if (!priced.length) { $("orderPanel").hidden = true; return; }
     if (!priced.some(r => r.a.name === orderDraft.app)) orderDraft.app = priced[0].a.name;
-    $("orderApps").innerHTML = priced.map(r => `<button type="button" data-app="${esc(r.a.name)}" aria-pressed="${r.a.name === orderDraft.app}">${esc(r.a.name)} · ${money(r.t)}</button>`).join("");
+    $("orderApps").innerHTML = priced.map(r => `<button type="button" data-app="${esc(r.a.name)}" aria-pressed="${r.a.name === orderDraft.app}">${esc(r.a.name)} · ${money2(r.b.payable)}</button>`).join("");
     $("orderStars").innerHTML = starsHtml(orderDraft.rating);
     $("rateLbl").textContent = orderDraft.rating ? `How was it? ${STAR_WORDS[orderDraft.rating]}` : "How was it? You can rate it later too.";
   }
@@ -705,8 +972,8 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
     const { priced } = ranking();
     const best = priced[0], worst = priced[priced.length - 1];
     return { at: Date.now(), city: cityName(), areaKey: areaKey(), dish: state.dish.trim().slice(0, 80), variant: state.variant.trim().slice(0, 60), rest: state.rest.trim().slice(0, 80),
-      winner: best.a.name.slice(0, 40), total: Math.round(best.t), saved: Math.round(worst.t - best.t),
-      totals: Object.fromEntries(priced.map(r => [r.a.name, Math.round(r.t)])) };
+      winner: best.a.name.slice(0, 40), total: Math.round(best.b.payable), saved: Math.round(worst.b.payable - best.b.payable),
+      totals: Object.fromEntries(priced.map(r => [r.a.name, Math.round(r.b.payable)])) };
   }
   const reviewNote = (h) => !h.review ? "" : !store.cloud() ? "Saved in this browser; sign in to publish reviews."
     : h.reviewStatus === "ok" ? "Public" : h.reviewStatus === "reported" ? "Hidden after reports from other users." : "Not public: it may contain abusive words or personal details. Edit it to publish.";
@@ -740,9 +1007,9 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
   function listHtml(items, kind) {
     const max = Math.max(...items.map(i => i.orders), 1);
     return items.slice(0, 6).map((i, n) => {
-      const bits = [`${i.orders} order${i.orders > 1 ? "s" : ""}`];
+      const bits = [`${i.orders} contribution${i.orders > 1 ? "s" : ""}`];
       if (i.ratings) bits.push(`<span class="rated">★ ${esc(i.rating)}</span>`);
-      const sub = [i.people > 1 ? `${i.people} people` : "", kind === "dish" && i.typical_price ? `usually ${money(i.typical_price)}` : ""].filter(Boolean).join(" · ");
+      const sub = [`${i.people} ${i.people > 1 ? "people" : "person"}`, i.ratings ? `${i.ratings} rating${i.ratings > 1 ? "s" : ""}` : "", kind === "dish" && i.typical_price ? `median ${money(i.typical_price)}` : ""].filter(Boolean).join(" · ");
       return `<li><span class="rank">${n + 1}</span><span class="nm">${esc(i.name)}</span><span class="ct">${bits.join(" · ")}</span>
         ${sub ? `<span class="sub">${sub}</span>` : ""}<span class="track" aria-hidden="true"><span class="fillbar" style="width:${(i.orders / max) * 100}%"></span></span></li>`;
     }).join("");
@@ -755,8 +1022,9 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
     const place = s === "area" ? "near you" : s === "city" ? "in " + cityName() : "on Nom Nom";
     $("eatTitle").textContent = s === "all" ? "What people are eating" : `People ${place} are eating`;
     const note = $("scopeNote");
-    note.hidden = !(s === "area");
-    note.textContent = !area ? "Add your area or PIN on the Compare tab to see what’s popular near you." : `Showing orders from ${area}. Items appear once at least 2 people have ordered them.`;
+    note.hidden = false;
+    note.textContent = s === "area" ? (!area ? "Add your area or PIN on the Compare tab to see what’s popular near you." : `Orders logged from ${area} in the last 30 days. To protect privacy, a dish or restaurant appears here only once 2 different people have logged it.`)
+      : s === "city" ? `Orders logged in ${cityName()} in the last 30 days. Everything logged is counted; nothing is estimated.` : "Orders logged everywhere in the last 30 days. Everything logged is counted; nothing is estimated.";
     if (!configured) {
       const msg = `<p class="empty-note">Live stats appear once accounts are set up on this site.</p>`;
       $("tiles").innerHTML = ""; $("dishList").innerHTML = msg; $("restList").innerHTML = ""; $("reviewList").innerHTML = ""; $("popFoot").textContent = ""; return;
@@ -769,18 +1037,18 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
     const winners = st.winners || [], wTotal = winners.reduce((x, w) => x + w.wins, 0);
     const topWin = winners[0];
     $("tiles").innerHTML = `
-      <div class="fig lead"><span>Cheapest most often${topWin ? ` — ${Math.round(topWin.wins / wTotal * 100)}% of ${st.comparisons} comparisons` : ""}</span><b>${topWin ? esc(topWin.name) : "—"}</b></div>
-      <div class="fig"><span>Orders logged, last 30 days</span><b>${st.total}</b></div>
-      <div class="fig"><span>People ordering</span><b>${st.people}</b></div>`;
+      <div class="fig lead"><span>${topWin ? `Cheapest most often — ${topWin.wins} of ${wTotal} saved comparisons` : "Cheapest most often — no comparisons saved yet"}</span><b>${topWin ? esc(topWin.name) : "—"}</b></div>
+      <div class="fig"><span>Orders contributed, last 30 days</span><b>${st.total}</b></div>
+      <div class="fig"><span>Different people contributing</span><b>${st.people}</b></div>`;
     $("dishList").innerHTML = (st.dishes || []).length ? listHtml(st.dishes, "dish")
-      : `<p class="empty-note">Nothing yet ${place}. Log your next order with “I ordered this” to start the list.</p>`;
+      : `<div class="empty-cta"><h3>Nothing cooking here yet.</h3><p>${s === "area" ? "Be the first to contribute an order from your neighbourhood." : "Be the first to contribute an order here."} After you compare, tap “I ordered this”. Only anonymous counts are shared.</p><button type="button" data-contribute>Compare and log an order</button></div>`;
     $("restList").innerHTML = (st.restaurants || []).length ? listHtml(st.restaurants, "rest")
-      : `<p class="empty-note">Add the restaurant name when you compare, and it’ll show up here.</p>`;
+      : `<p class="empty-note">No restaurants ${place} yet. They appear when people add the restaurant name to a logged order${s === "area" ? " (at least 2 people per restaurant)" : ""}.</p>`;
     $("reviewList").innerHTML = (rv || []).length ? rv.map(r => `<li>
         <div class="top"><b>${esc(r.dish || "Order")}${r.variant ? " (" + esc(r.variant) + ")" : ""}${r.restaurant ? " · " + esc(r.restaurant) : ""}</b>${r.rating ? `<span class="rated">${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}</span>` : ""}</div>
         <p>${esc(r.review)}</p>
         <div class="meta"><span>${[r.app ? "via " + esc(r.app) : "", r.at && !isNaN(Date.parse(r.at)) ? ago(Date.parse(r.at)) : ""].filter(Boolean).join(" · ")}</span><button type="button" class="quiet" data-report="${esc(r.id)}">Report</button></div>
-      </li>`).join("") : `<p class="empty-note">No reviews ${place} yet. Add one when you log an order.</p>`;
+      </li>`).join("") : `<p class="empty-note">No reviews ${place} yet. Reviews are added with a logged order, and only appear after the abuse filter passes them.</p>`;
     $("popFoot").innerHTML = `<span class="live">Live</span>`;
   }
   function startDiscoverTimer() {
@@ -839,19 +1107,21 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
     const parts = entries.filter(e => e.kind !== "eta");
     const eta = entries.filter(e => e.kind === "eta").map(e => e.v).pop() ?? null;
     if (!parts.some(e => e.kind === "toPay") || !parts.some(e => e.kind === "item") || parts.length > 10) return sumEntries(entries);
+    // A line the bill doesn't show stays "not found", never ₹0.
+    const onlyFound = (p, ps) => { const o = { eta: p.eta }; ps.forEach(e => o[e.kind === "toPay" ? "pay" : e.kind] = round2(p[e.kind])); return o; };
     const intLen = (r) => r.split(".")[0].replace(/,/g, "").length;
     const dropFirst = (r) => parseFloat(r.replace(/,/g, "").slice(1));
     const opts = parts.map(e => [{ v: e.v, cost: 0 }].concat(!e.hasRupee && intLen(e.raw) >= 3 ? [{ v: dropFirst(e.raw), cost: 1 }] : []));
     const subseq = (small, big) => { let i = 0; for (const ch of big) if (ch === small[i]) i++; return i === small.length; };
     const totalOf = (vals) => {
-      const p = { item: null, delivery: 0, fees: 0, off: 0, toPay: null, eta };
+      const p = { item: null, delivery: 0, platform: 0, packaging: 0, gst: 0, off: 0, toPay: null, eta };
       parts.forEach((e, i) => { const v = vals[i]; if (e.kind === "item") p.item = v; else if (e.kind === "toPay") p.toPay = v; else p[e.kind] += v; });
       return p;
     };
-    const gapOf = (p) => p.toPay - (p.item + p.delivery + p.fees - p.off);
+    const gapOf = (p) => p.toPay - (p.item + p.delivery + p.platform + p.packaging + p.gst - p.off);
     // Direct readings beat solved ones; among equals, the smaller bill wins (a dropped "₹" only ever adds digits).
     let best = null, solvedBest = null;
-    const size = (p) => p.item + p.delivery + p.fees + p.off;
+    const size = (p) => p.item + p.delivery + p.platform + p.packaging + p.gst + p.off;
     const better = (cur, p, cost) => {
       if (!cur) return true;
       if (Math.abs(p.toPay - cur.p.toPay) > 0.5) return p.toPay < cur.p.toPay;
@@ -859,7 +1129,7 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
       return cost < cur.cost;
     };
     const sane = (p) => p.item !== null && p.toPay !== null && p.item > 0 && p.toPay > 0 && p.item <= p.toPay + p.off + 1 &&
-      p.delivery <= p.toPay && p.fees <= p.toPay && p.off <= p.item;
+      p.delivery <= p.toPay && p.platform + p.packaging + p.gst <= p.toPay && p.off <= p.item;
     const consider = (p, cost) => { if (sane(p) && better(best, p, cost)) best = { p, cost }; };
     const considerSolved = (p, cost) => { if (sane(p) && better(solvedBest, p, cost)) solvedBest = { p, cost }; };
     const combos = opts.reduce((acc, o) => acc.flatMap(a => o.map(x => a.concat([x]))), [[]]);
@@ -879,43 +1149,25 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
       });
     }
     const pick = best || solvedBest;
-    return pick ? pick.p : sumEntries(entries);
+    return pick ? onlyFound(pick.p, parts) : sumEntries(entries);
   }
   async function fillFromImage(card, file) {
     const id = card.dataset.id;
     const status = (msg, err) => { const st = document.querySelector(`.bill[data-id="${CSS.escape(id)}"] [data-status]`); if (st) { st.className = err ? "status err" : "status"; st.textContent = msg; } };
-    status("Getting the reader ready. The first time takes a few seconds…");
+    status("Getting the reader ready on your device. The first time downloads about 7 MB…");
     try {
       const T = await loadTesseract();
       const { data } = await T.recognize(file, "eng", { logger: m => { if (m.status === "recognizing text") status(`Reading the bill… ${Math.round(m.progress * 100)}%`); } });
-      const r = applyBill(id, parseOcrText(data.text || ""));
-      if (!r) throw new Error("nothing");
-      status(r === "full" ? "Filled from your screenshot. Check the numbers before comparing."
-        : "Read the total from your screenshot, but not the breakdown. Check it, or crop to the bill lines and try again.", r !== "full");
+      const found = parseOcrText(data.text || "");
+      if (!has(found.pay) && !has(found.item)) throw new Error("nothing");
+      status("Read. Check the values below before using them.");
+      showReview(card, found, "screenshot");
     } catch (e) {
       status(e && e.message === "load" ? "Couldn’t load the screenshot reader. Check your connection, or paste the bill text."
         : "Couldn’t find a bill in that image. Crop to the bill summary and try again, or paste the text.", true);
     }
   }
 
-  // ---------- Bill filling ----------
-  // Returns "full" (breakdown filled), "total" (only the final amount could be trusted) or false.
-  function applyBill(id, b) {
-    const num = (v) => { const n = parseFloat(String(v ?? "").replace(/[^\d.]/g, "")); return isFinite(n) ? n : null; };
-    let item = num(b.item), delivery = num(b.delivery), fees = num(b.fees), off = num(b.off), toPay = num(b.toPay), eta = num(b.eta);
-    let kind = "full";
-    if (item === null && toPay !== null) { item = toPay; delivery = fees = off = null; kind = "total"; }
-    if (item === null) return false;
-    if (toPay !== null && kind === "full") {
-      const gap = toPay - (item + (delivery || 0) + (fees || 0) - (off || 0));
-      if (Math.abs(gap) > Math.max(2, toPay * 0.03)) { item = toPay; delivery = fees = off = null; kind = "total"; }
-      else if (Math.abs(gap) >= 0.01) { const f = (fees || 0) + gap; if (f >= 0) fees = Math.round(f * 100) / 100; }
-    }
-    const p = state.prices[id] = {};
-    [["item", item], ["delivery", delivery], ["fees", fees], ["off", off], ["eta", eta]].forEach(([k, v]) => p[k] = v === null ? "" : v);
-    state.example = false; renderBills(); renderResult(); save();
-    return kind;
-  }
   // Reads "Label  ₹123.45" lines (label and amount may be on separate lines) into typed entries.
   function billEntries(text) {
     const out = [];
@@ -933,14 +1185,19 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
       else if (/item\s*total|subtotal|sub total|items total|item price/.test(lab)) kind = "item";
       else if (/discount|coupon|offer|saving|promo|cashback|off\b|swiggy\s*one|one\s*(member|benefit)|gold\s*(benefit|discount)|membership|free\s*delivery/.test(lab) || neg) kind = "off";
       else if (/deliver|distance|surge|rain|late night/.test(lab)) kind = "delivery";
-      else if (/platform|packag|gst|tax|restaurant charge|handling|service|convenience|fee|charge/.test(lab)) kind = "fees";
+      else if (/platform/.test(lab)) kind = "platform";
+      else if (/packag|packing|container/.test(lab)) kind = "packaging";
+      else if (/gst|tax|restaurant charge|handling|service|convenience|fee|charge/.test(lab)) kind = "gst";
       if (kind) out.push({ kind, v, raw, hasRupee });
     }
     return out;
   }
   function sumEntries(entries) {
-    const out = { item: null, delivery: 0, fees: 0, off: 0, toPay: null, eta: null };
-    for (const e of entries) { if (e.kind === "item" || e.kind === "toPay" || e.kind === "eta") out[e.kind] = e.v; else out[e.kind] += e.v; }
+    const out = {};
+    for (const e of entries) {
+      const k = e.kind === "toPay" ? "pay" : e.kind;
+      if (k === "item" || k === "pay" || k === "eta") out[k] = e.v; else out[k] = round2((out[k] || 0) + e.v);
+    }
     return out;
   }
   function parseBillText(text) { return sumEntries(billEntries(text)); }
@@ -964,44 +1221,85 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
     state.enabled[state.city + ":" + b.dataset.id] = !isOn(b.dataset.id); renderChips(); renderBills(); renderResult(); save();
   });
   $("bills").addEventListener("input", e => {
-    const inp = e.target.closest("input[data-k]"); if (!inp) return;
-    const id = inp.closest(".bill").dataset.id, v = inp.value.replace(/[^\d.]/g, "");
-    if (v !== inp.value) inp.value = v;
-    (state.prices[id] ||= {})[inp.dataset.k] = v === "" ? "" : +v;
-    state.example = false; renderResult(); save();
+    const inp = e.target.closest("input[data-k]");
+    if (inp) {
+      const id = inp.closest(".bill").dataset.id, k = inp.dataset.k;
+      let v = inp.value;
+      if (k === "eta") v = v.replace(/\D/g, "").slice(0, 3);
+      else if (k !== "note") v = cleanAmount(v);
+      else v = v.slice(0, 80);
+      if (v !== inp.value) inp.value = v;
+      const p = state.prices[id] = normalizeEntry(state.prices[id]);
+      p[k] = k === "note" ? v : v === "" ? "" : +v;
+      p.at = Date.now(); p.src = "manual";
+      state.example = false; renderResult(); save();
+      return;
+    }
+    const rv = e.target.closest("input[data-rk]");
+    if (rv) {
+      const v = cleanAmount(rv.value); if (v !== rv.value) rv.value = v;
+      const box = rv.closest("[data-review]");
+      box._draft[rv.dataset.rk] = v === "" ? "" : +v;
+      rv.closest(".row").classList.toggle("missing", v === "");
+      updateReviewStatus(box);
+    }
   });
+  function setOpen(id) {
+    openBill = id;
+    document.querySelectorAll(".bill").forEach(el => {
+      const o = el.dataset.id === openBill, body = el.querySelector(".acc-body");
+      el.toggleAttribute("open", o); body.hidden = !o; el.querySelector("[data-toggle]").setAttribute("aria-expanded", o);
+      if (o && !body.innerHTML.trim()) { const a = appList().find(x => x.id === el.dataset.id); body.innerHTML = billBody(a); }
+      if (!o) body.innerHTML = "";
+    });
+  }
+  function rerenderOpenBill() {
+    const el = openBill && document.querySelector(`.bill[data-id="${CSS.escape(openBill)}"] .acc-body`);
+    if (el) el.innerHTML = billBody(appList().find(x => x.id === openBill));
+  }
   $("bills").addEventListener("click", e => {
     const card = e.target.closest(".bill"); if (!card) return;
     const id = card.dataset.id;
-    if (e.target.closest("[data-toggle]")) {
-      openBill = openBill === id ? null : id;
-      document.querySelectorAll(".bill").forEach(el => {
-        const o = el.dataset.id === openBill;
-        el.toggleAttribute("open", o); el.querySelector(".acc-body").hidden = !o; el.querySelector("[data-toggle]").setAttribute("aria-expanded", o);
-      });
+    if (e.target.closest("[data-toggle]")) { setOpen(openBill === id ? null : id); return; }
+    const m = e.target.closest("[data-mode]");
+    if (m) {
+      const p = state.prices[id] = normalizeEntry(state.prices[id]);
+      p.mode = m.dataset.mode; save(); rerenderOpenBill(); renderResult();
+      card.querySelector(`[data-mode="${m.dataset.mode}"]`)?.focus();
       return;
     }
     if (e.target.closest("[data-remove]")) {
       const n = e.target.closest("[data-remove]").dataset.remove;
-      state.custom = state.custom.filter(x => x !== n); delete state.prices["c:" + n]; renderChips(); renderBills(); renderResult(); save(); return;
+      state.custom = state.custom.filter(x => x !== n); delete state.prices["c:" + n]; openBill = null; renderChips(); renderBills(); renderResult(); save(); return;
     }
+    if (e.target.closest("[data-clear]")) { delete state.prices[id]; save(); rerenderOpenBill(); renderResult(); toast("Cleared"); return; }
     if (e.target.closest("[data-shot]")) { card.querySelector("[data-file]").click(); return; }
     if (e.target.closest("[data-pastetoggle]")) {
       const box = card.querySelector("[data-pastebox]"); box.hidden = !box.hidden;
       if (!box.hidden) box.querySelector("textarea").focus(); return;
     }
     if (e.target.closest("[data-parse]")) {
-      const text = card.querySelector("textarea").value;
-      const r = text.trim() && applyBill(id, parseBillText(text));
-      const st = document.querySelector(`.bill[data-id="${CSS.escape(id)}"] [data-status]`);
-      if (st) { st.className = r === "full" ? "status" : "status err";
-        st.textContent = r === "full" ? "Filled from the pasted bill. Check the numbers." : r === "total" ? "The lines didn’t add up to the “To Pay” amount, so only the total was used." : "Couldn’t find an item total or “To Pay” line in that text."; }
+      const text = card.querySelector("textarea").value, st = card.querySelector("[data-status]");
+      const found = text.trim() ? parseBillText(text) : null;
+      if (!found || (!has(found.pay) && !has(found.item))) { st.className = "status err"; st.textContent = "Couldn’t find an item total or a final amount in that text. Check it includes lines like “Item Total ₹349” and “To Pay ₹359”."; return; }
+      st.textContent = ""; card.querySelector("[data-pastebox]").hidden = true;
+      showReview(card, found, "paste"); return;
+    }
+    if (e.target.closest("[data-rvcancel]")) { const box = card.querySelector("[data-review]"); box.hidden = true; box.innerHTML = ""; return; }
+    if (e.target.closest("[data-rvok]")) {
+      const box = card.querySelector("[data-review]"), draft = box._draft, b = billOf(draft);
+      if (b.status === "empty") { updateReviewStatus(box); return; }
+      state.prices[id] = { ...draft, mode: "detail", at: Date.now(), src: box.dataset.src };
+      state.example = false; save(); rerenderOpenBill(); renderResult();
+      const st = card.querySelector("[data-status]"); st.className = "status" + (rankable(b) ? "" : " err");
+      st.textContent = rankable(b) ? `Saved as “${STATUS[b.status]}”.` : "Saved as “Incomplete”. Add the final amount payable to rank it.";
     }
   });
   $("bills").addEventListener("change", e => {
     const f = e.target.closest("[data-file]"); if (!f || !f.files[0]) return;
     fillFromImage(f.closest(".bill"), f.files[0]); f.value = "";
   });
+  $("sumBtn").addEventListener("click", () => { $("res-cap").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); $("winner").setAttribute("tabindex", "-1"); $("winner").focus({ preventScroll: true }); });
   $("addForm").addEventListener("submit", e => {
     e.preventDefault();
     const n = $("newApp").value.trim().slice(0, 30);
@@ -1012,9 +1310,11 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
   $("saveBtn").addEventListener("click", async () => {
     if (ranking().priced.length < 2) return;
     $("saveBtn").disabled = true;
-    try { await store.add(comparisonRecord()); $("saveStatus").textContent = "Saved"; }
-    catch { $("saveStatus").textContent = "Couldn’t save. Try again."; }
-    $("saveBtn").disabled = false;
+    const sig = compareSig();
+    if (sig === lastSavedSig) return;
+    try { await store.add(comparisonRecord()); lastSavedSig = sig; $("saveStatus").textContent = store.cloud() ? "Saved to your account" : "Saved in this browser"; }
+    catch { $("saveStatus").textContent = "Couldn’t save. Check your connection and try again."; }
+    renderResult();
   });
   $("orderBtn").addEventListener("click", () => {
     const p = $("orderPanel"); p.hidden = !p.hidden;
@@ -1030,7 +1330,7 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
     if (e.target.closest("#orderSave")) {
       const { priced } = ranking(); if (!priced.length) return;
       const chosen = priced.find(r => r.a.name === orderDraft.app) || priced[0];
-      const rec = Object.assign(comparisonRecord(), { ordered: chosen.a.name.slice(0, 40), price: Math.round(chosen.t), rating: orderDraft.rating || null, review: $("orderReview").value.trim().slice(0, 280) || null });
+      const rec = Object.assign(comparisonRecord(), { ordered: chosen.a.name.slice(0, 40), price: Math.round(chosen.b.payable), rating: orderDraft.rating || null, review: $("orderReview").value.trim().slice(0, 280) || null });
       $("orderSave").disabled = true;
       try {
         const saved = await store.add(rec);
@@ -1047,6 +1347,7 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
   $("pane-discover").addEventListener("click", async e => {
     const sc = e.target.closest("[data-scope]");
     if (sc) { disc.scope = sc.dataset.scope; disc.stats = null; disc.reviews = null; renderDiscover(); loadDiscover(); return; }
+    if (e.target.closest("[data-contribute]")) { setTab("compare"); $("dish").focus(); return; }
     const rep = e.target.closest("[data-report]");
     if (rep) {
       if (!user) { toast("Sign in to report a review."); return; }
