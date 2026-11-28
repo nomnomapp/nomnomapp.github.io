@@ -17,15 +17,32 @@ Live site: https://indranil-sscu.github.io/nom-nom/
 - **Membership estimates:** if a Swiggy One or Zomato Gold member might come out cheapest, the page shows an *illustrative estimate* that states its assumption (the whole delivery fee waived) and is never part of the ranking. Bills are always taken exactly as the app shows them.
 - **Reading bills:** from a screenshot (Tesseract OCR, run on your device; the image is never uploaded) or pasted text. Everything read goes to a review step where each value can be corrected; lines not found are marked, not set to zero.
 - **Platform links say where they go:** "Search dish on Swiggy", "Search dish on Zomato", "Open magicpin", "App only — no website", "Find restaurant online".
-- **Discover:** what people near you, in your city or everywhere have ordered and rated, with the number of contributions behind each figure. Area lists need at least 2 different people. Reviews are anonymous and filtered for abuse and personal details in the database.
+- **Find a deal:** "What is the cheapest restaurant to order this dish from in my area, and through which app?" Answered from the final prices people actually paid (see below).
+- **Discover:** what people near you, in your city or everywhere have ordered and rated, with the number of contributions behind each figure. A separate *Cheapest, not most popular* section ranks by price: the cheapest restaurant for popular dishes, which apps come out cheapest, best-value restaurants, and restaurants that are consistently at or below the typical price. Area lists need at least 2 different people. Reviews are anonymous and filtered for abuse and personal details in the database.
 - **History and accounts:** save comparisons and orders in the browser, or sign in (email link) to keep them on every device.
+
+## How Find a deal works
+
+All of it runs in the database (`find_deals()` in `migrations/002_find_a_deal.sql`); browsers only ever receive aggregates.
+
+1. **Comparable reports only.** Saved comparisons with the same dish, menu item and quantity, in the same city (and PIN or locality, if given), within the chosen period (24 hours, 7 days, 30 days or all time). Matching ignores case and extra spaces. Different menu items (half plate, full plate, family pack…) are never merged; when a search finds nothing, other menu items with reports are offered separately.
+2. **Per-app prices** are read from each comparison's `totals` JSONB with `jsonb_each_text`. Missing, non-numeric, zero or absurd values are ignored. Comparisons without a restaurant name can't be attributed and are skipped.
+3. **One voice per person.** Each contributor's reports for a restaurant on an app are reduced to their own median first, so saving the same order ten times counts once.
+4. **Per restaurant and app:** median across contributors (the ranking figure), lowest and highest single report, number of reports, number of people, latest report.
+5. **Each restaurant's cheapest app** is chosen, and restaurants are ranked by that price. Evidence breaks ties; equal medians are shown as a tie.
+6. **Confidence:** *Strong* (default: 3+ people, 5+ reports, latest within 7 days), *Limited* (2+ people), *Insufficient* (fewer). Insufficient results are listed only as "early reports", never as the best deal. Thresholds can be changed in `config.js`: `deals: { minUsers, strongUsers, strongObs, freshDays }`.
+7. **Freshness:** every figure shows when it was last reported; anything older than the freshness window is labelled historical.
+8. **Memberships:** each comparison now records the memberships the contributor had when saving (`members`). Searches can use non-member prices, prices with your memberships, or both side by side. Member and non-member prices are never pooled; comparisons saved before this was recorded are left out for Swiggy and Zomato rather than guessed.
+9. **Privacy:** area-level results need at least 2 different people. Contributor ids and individual rows never leave the database; the internal row function can't be called from the API.
+
+Only comparisons saved by signed-in users count. Guest history stays on its device.
 
 ## Setting up accounts (Supabase)
 
 Sign-in and saved history use a free [Supabase](https://supabase.com) project. Until `config.js` is filled in, the site runs in guest mode.
 
 1. Create a free project at supabase.com.
-2. Open **SQL Editor**, paste the contents of [`schema.sql`](schema.sql) and run it. This creates the `profiles` and `comparisons` tables with row level security, so each person can only see their own data, plus the `popular_stats` function that serves the anonymous rankings. It's safe to run again after updates.
+2. Open **SQL Editor**, paste the contents of [`schema.sql`](schema.sql) and run it (existing projects: run [`migrations/002_find_a_deal.sql`](migrations/002_find_a_deal.sql)). This creates the `profiles` and `comparisons` tables with row level security, so each person can only see their own data, plus the `popular_stats` function that serves the anonymous rankings. It's safe to run again after updates.
 3. In **Authentication → URL Configuration**, set **Site URL** to `https://indranil-sscu.github.io/nom-nom/` and add the same URL under **Redirect URLs**.
 4. Optional, for Google sign-in: enable the Google provider under **Authentication → Providers**, then set `google: true` in `config.js`.
 5. In **Project Settings → API**, copy the **Project URL** and the **anon public** key into `config.js`, then commit and push.
@@ -38,7 +55,9 @@ Supabase's built-in email sender allows only a few sign-in emails per hour. For 
 
 - `index.html`: the whole app (comparison, sign-in and profile screens)
 - `config.js`: Supabase project URL and anon key
-- `schema.sql`: database tables, access rules and the public stats function
+- `schema.sql`: full database setup (tables, access rules, moderation, stats, Find a deal)
+- `migrations/002_find_a_deal.sql`: the Find a deal update on its own, safe to run more than once
+- `tests/`: `npm install && npm test` runs the bill-calculation tests and the recommendation tests (the full schema loaded into an in-memory Postgres via PGlite). The site itself has no dependencies.
 
 ## Why prices aren't fetched automatically
 

@@ -49,7 +49,7 @@ h1, h2, .serif { font-family: var(--serif); font-weight: 400; letter-spacing: -.
 .brand em { font-style: italic; color: var(--accent); }
 .mast-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px 24px; }
 .avatar { width: 32px; height: 32px; border: 1px solid var(--ink); border-radius: 2px; display: inline-grid; place-items: center; font: 500 13px/1 var(--mono); }
-.tabs { display: flex; gap: 28px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 0 24px; }
 .tabs button { background: none; border: 0; border-radius: 0; padding: 4px 0; min-height: 32px; font: 500 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); cursor: pointer; border-bottom: 2px solid transparent; }
 .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
 .colophon { margin-top: var(--gap-section); padding-top: 16px; border-top: 1px solid var(--line); display: grid; gap: 6px; max-width: 62ch; }
@@ -62,7 +62,9 @@ h1, h2, .serif { font-family: var(--serif); font-weight: 400; letter-spacing: -.
   .split { grid-template-columns: 7fr 5fr; column-gap: 72px; row-gap: 64px; align-items: start; }
   .compare { grid-template-areas: "order result" "bills result"; }
   .compare .a-order { grid-area: order; } .compare .a-result { grid-area: result; position: sticky; top: 24px; } .compare .a-bills { grid-area: bills; }
-  .disc { grid-template-areas: "scope scope" "eat figs" "rev figs"; }
+  .disc { grid-template-areas: "scope scope" "eat figs" "rev figs" "value value"; }
+  .disc .a-value { grid-area: value; }
+  .deal { grid-template-columns: 5fr 7fr; }
   .disc .a-scope { grid-area: scope; } .disc .a-eat { grid-area: eat; } .disc .a-figs { grid-area: figs; } .disc .a-rev { grid-area: rev; }
   .hist-split { grid-template-columns: 4fr 8fr; }
 }
@@ -283,6 +285,57 @@ button, .btn { min-height: 44px; }
 .empty-cta h3 { font: 400 26px/1.1 var(--serif); letter-spacing: -.02em; margin: 0; }
 .empty-cta p { margin: 0; color: var(--ink-2); font-size: 14px; max-width: 48ch; }
 .empty-cta button { width: fit-content; }
+
+/* --- Find a deal --- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.dopts { display: grid; gap: 8px; padding: 14px 16px; }
+.dopts .seg { margin-bottom: 6px; }
+.dopts .seg button { text-transform: none; letter-spacing: 0; font: 500 13px var(--sans); padding: 0 10px; }
+.dopts .seg button:disabled { opacity: .4; }
+.method { border-top: 1px solid var(--line); padding-top: 10px; }
+.method summary { cursor: pointer; font: 500 11px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); min-height: 32px; display: flex; align-items: center; }
+.method ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; font-size: 13px; color: var(--ink-2); max-width: 60ch; }
+.dres-block { display: grid; gap: 14px; }
+.dres-block + .dres-block { margin-top: 48px; }
+.deal-best { border: 1px solid var(--ink); border-radius: 2px; background: var(--surface); padding: 20px; display: grid; gap: 10px; }
+.deal-best .rname { font: 400 48px/.98 var(--serif); letter-spacing: -.02em; overflow-wrap: anywhere; }
+.deal-best .price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; }
+.deal-best .price b { font: 500 32px/1 var(--mono); color: var(--accent-ink); }
+.deal-best .price span { font: 500 16px var(--sans); }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; font-size: 13px; }
+.facts dt { font: 500 11px/1.6 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
+.facts dd { margin: 0; font-family: var(--mono); font-size: 13px; }
+.conf { display: inline-flex; gap: 6px; align-items: center; font: 500 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .08em; padding: 5px 7px; border: 1px solid var(--ink); border-radius: 2px; width: fit-content; }
+.conf.strong { border-color: var(--accent-ink); color: var(--accent-ink); }
+.conf.limited { border-style: solid; }
+.conf.insufficient { border-style: dashed; color: var(--ink-2); border-color: var(--ink-2); }
+.stale { font: 500 11px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink); border-left: 2px solid var(--accent); padding-left: 8px; }
+.applist { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.applist li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.applist li b { font: 500 14px var(--mono); }
+.applist li small { grid-column: 1 / 3; font: 400 12px/1.4 var(--mono); color: var(--ink-2); }
+.applist li.top b, .applist li.top span { color: var(--accent-ink); }
+.alts { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+.alts > li { border-bottom: 1px solid var(--line); }
+.alts summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 28px 1fr auto; gap: 2px 12px; align-items: baseline; padding: 12px 0; min-height: 48px; }
+.alts summary::-webkit-details-marker { display: none; }
+.alts .rank { font: 500 12px var(--mono); color: var(--ink-2); }
+.alts .nm { font: 400 22px/1.15 var(--serif); letter-spacing: -.02em; overflow-wrap: anywhere; }
+.alts .pr { font: 500 15px var(--mono); text-align: right; }
+.alts .sub { grid-column: 2 / 4; font: 500 11px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
+.alts details[open] summary .nm { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
+.alts .inner { padding: 0 0 14px 40px; display: grid; gap: 10px; }
+.subhead { font: 400 22px/1.15 var(--serif); letter-spacing: -.02em; margin: 0 0 6px; }
+.chips-inline { display: flex; flex-wrap: wrap; gap: 6px; }
+/* --- Discover value lists --- */
+.value-grid { display: grid; gap: 32px; }
+@media (min-width: 900px) { .value-grid { grid-template-columns: 7fr 5fr; column-gap: 72px; } }
+.vlist { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+.vlist li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+.vlist .v1 { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.vlist .v2 { font: 500 14px var(--mono); color: var(--accent-ink); text-align: right; }
+.vlist .v3 { grid-column: 1 / 3; font: 500 11px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
+.vlist .none { grid-template-columns: 1fr; color: var(--ink-2); font-size: 13px; }
 </style>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -295,6 +348,7 @@ button, .btn { min-height: 44px; }
       <p class="meta" id="mastMeta">Delivery price ledger</p>
       <div class="tabs" role="tablist" aria-label="Sections" id="tabs">
         <button type="button" role="tab" id="tab-compare" aria-controls="pane-compare" data-tab="compare">Compare</button>
+        <button type="button" role="tab" id="tab-deal" aria-controls="pane-deal" data-tab="deal">Find a deal</button>
         <button type="button" role="tab" id="tab-discover" aria-controls="pane-discover" data-tab="discover">Discover</button>
         <button type="button" role="tab" id="tab-history" aria-controls="pane-history" data-tab="history">History</button>
       </div>
@@ -368,9 +422,10 @@ button, .btn { min-height: 44px; }
           <div class="row" id="otherRow" hidden><label for="otherCity">City name</label><input id="otherCity" placeholder="e.g. Siliguri" autocomplete="address-level2"></div>
           <div class="row sep"><label for="dish">Dish</label><input id="dish" placeholder="e.g. Chicken biryani" enterkeyhint="search"></div>
           <div class="row"><label for="variant">Menu item</label><input id="variant" placeholder="e.g. Boneless, full plate" maxlength="60"></div>
+          <div class="row"><label for="qty">Quantity</label><input id="qty" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="1"></div>
           <div class="row"><label for="rest">Restaurant</label><input id="rest" placeholder="Optional"></div>
         </div>
-        <p class="foot">Restaurants list several versions of one dish. Name the exact menu item so prices compare like for like.</p>
+        <p class="foot">Restaurants list several versions of one dish. Name the exact menu item so prices compare like for like, and the restaurant so your saved comparison helps others find a deal.</p>
       </section>
 
       <section class="a-result" aria-live="polite" aria-labelledby="res-cap">
@@ -420,6 +475,52 @@ button, .btn { min-height: 44px; }
       </section>
     </div>
 
+    <!-- Find a deal -->
+    <div id="pane-deal" role="tabpanel" aria-labelledby="tab-deal" hidden class="split deal">
+      <section class="a-dform" aria-labelledby="deal-h">
+        <div class="head"><h2 id="deal-h">Find a deal</h2><span class="label">From community prices</span></div>
+        <p class="foot">Where should you order a dish, and through which app? Answered from the final prices people near you actually paid.</p>
+        <form class="group" id="dealForm" novalidate>
+          <div class="row"><label for="dDish">Dish</label><input id="dDish" required maxlength="80" placeholder="e.g. Chicken biryani" enterkeyhint="search"></div>
+          <div class="row"><label for="dVariant">Menu item</label><input id="dVariant" maxlength="60" placeholder="e.g. Full plate (leave empty if none)"></div>
+          <div class="row"><label for="dQty">Quantity</label><input id="dQty" inputmode="numeric" maxlength="2" placeholder="1"></div>
+          <div class="two sep">
+            <div class="row"><label for="dCity">City</label><select id="dCity"></select></div>
+            <div class="row"><label for="dArea">PIN or area</label><input id="dArea" placeholder="Optional" autocomplete="postal-code"></div>
+          </div>
+          <div class="row" id="dOtherRow" hidden><label for="dOther">City name</label><input id="dOther" placeholder="e.g. Siliguri"></div>
+          <div class="dopts sep">
+            <span class="lbl" id="dDaysLbl">Reported in the last</span>
+            <div class="seg" role="group" aria-labelledby="dDaysLbl" id="dDays">
+              <button type="button" data-days="1">24 hours</button><button type="button" data-days="7">7 days</button><button type="button" data-days="30">30 days</button><button type="button" data-days="0">All time</button>
+            </div>
+            <span class="lbl" id="dMemLbl">Prices</span>
+            <div class="seg" role="group" aria-labelledby="dMemLbl" id="dMem">
+              <button type="button" data-mem="none">Without membership</button><button type="button" data-mem="mine">With my memberships</button><button type="button" data-mem="both">Both</button>
+            </div>
+            <p class="foot" id="dMemNote"></p>
+          </div>
+          <div class="actions"><span class="tag" id="dStatus" role="status"></span><button type="submit" class="primary">Find the cheapest</button></div>
+        </form>
+        <details class="method">
+          <summary>How recommendations are worked out</summary>
+          <ol>
+            <li>Only saved comparisons with the same dish, menu item and quantity count, from the same city (and area, if you give one), in the period you pick. Spelling case and spaces don’t matter; different menu items are never merged.</li>
+            <li>Each person’s reports for a restaurant on an app are reduced to one price (their median), so one person saving many times counts once.</li>
+            <li>For every restaurant and app, the figure shown is the median across people, with the lowest and highest single report, the number of reports and people, and the latest date.</li>
+            <li>Each restaurant’s cheapest app is picked, and restaurants are ranked by that price.</li>
+            <li id="dThresholds"></li>
+            <li>Membership prices are kept apart from non-member prices; reports saved before memberships were recorded are left out for Swiggy and Zomato.</li>
+            <li>Area searches only show prices reported by at least 2 different people, to protect privacy. Only signed-in contributions are shared; guest history stays on its device.</li>
+          </ol>
+        </details>
+      </section>
+      <section class="a-dres" aria-live="polite" aria-labelledby="dres-h">
+        <h2 id="dres-h" class="sr-only">Results</h2>
+        <div id="dealResults"></div>
+      </section>
+    </div>
+
     <!-- Discover -->
     <div id="pane-discover" role="tabpanel" aria-labelledby="tab-discover" hidden class="split disc">
       <div class="a-scope block">
@@ -439,6 +540,16 @@ button, .btn { min-height: 44px; }
         <div class="head" style="margin-top:24px"><h2 id="rest-cap" style="font-size:24px">Top restaurants</h2></div>
         <ul class="list small" id="restList"></ul>
       </aside>
+      <section class="a-value" aria-labelledby="value-cap">
+        <div class="head"><h2 id="value-cap">Cheapest, not most popular</h2><span class="label">Non-member prices</span></div>
+        <p class="foot">Popular doesn’t mean cheap. These lists come from the final prices people reported, compared like for like (same dish, menu item and quantity).</p>
+        <div class="value-grid">
+          <div><h3 class="subhead">Cheapest place for popular dishes</h3><ul class="vlist" id="vPopular"></ul></div>
+          <div><h3 class="subhead">Apps that come out cheapest</h3><ul class="vlist" id="vApps"></ul></div>
+          <div><h3 class="subhead">Best-value restaurants</h3><ul class="vlist" id="vValue"></ul></div>
+          <div><h3 class="subhead">Consistently competitive</h3><ul class="vlist" id="vConsistent"></ul></div>
+        </div>
+      </section>
       <section class="a-rev" aria-labelledby="rev-cap">
         <div class="head"><h2 id="rev-cap">Latest reviews</h2><span class="label" id="popFoot"></span></div>
         <ul class="reviews" id="reviewList"></ul>
@@ -581,16 +692,17 @@ button, .btn { min-height: 44px; }
 
   // ---------- State ----------
   let state = Object.assign({
-    city: "bengaluru", otherCity: "", area: "", dish: "Chicken biryani", variant: "", rest: "",
+    city: "bengaluru", otherCity: "", area: "", dish: "Chicken biryani", variant: "", qty: 1, rest: "",
     enabled: {}, custom: [], perks: {}, prices: JSON.parse(JSON.stringify(EXAMPLE)), example: true
   }, lsGet(KEY) || {});
-  state.perks ||= {}; if (typeof state.variant !== "string") state.variant = "";
+  state.perks ||= {}; if (typeof state.variant !== "string") state.variant = ""; if (!(state.qty >= 1)) state.qty = 1;
   // Older saves used { item, delivery, fees, off }. Upgrade in place; the old example data is replaced outright.
   if (state.example && Object.values(state.prices || {}).some(p => p && "fees" in p)) state.prices = JSON.parse(JSON.stringify(EXAMPLE));
   state.prices = Object.fromEntries(Object.entries(state.prices || {}).map(([k, p]) => [k, normalizeEntry(p)]));
   let history = lsGet(HKEY) || [];
   let user = null, profile = null, sb = null;
-  let tab = ["compare","discover","history"].includes(lsGet(TKEY)) ? lsGet(TKEY) : "compare";
+  const TABS = ["compare", "deal", "discover", "history"];
+  let tab = TABS.includes(lsGet(TKEY)) ? lsGet(TKEY) : "compare";
   let openBill = null;
 
   const cfg = window.CHEAPEST_PLATE_CONFIG || {};
@@ -620,7 +732,7 @@ button, .btn { min-height: 44px; }
     },
     async add(rec) {
       if (!this.cloud()) { rec.id = String(rec.at); history.unshift(rec); lsSet(HKEY, history); return rec; }
-      const { data, error } = await sb.from("comparisons").insert({ city: rec.city, area_key: rec.areaKey, dish: rec.dish, variant: rec.variant || null, restaurant: rec.rest, winner: rec.winner,
+      const { data, error } = await sb.from("comparisons").insert({ city: rec.city, area_key: rec.areaKey, dish: rec.dish, variant: rec.variant || null, qty: rec.qty || 1, members: rec.members || [], restaurant: rec.rest, winner: rec.winner,
         total: rec.total, saved: rec.saved, totals: rec.totals, ordered_from: rec.ordered || null, price: rec.price ?? null,
         rating: rec.rating || null, rated_at: rec.rating ? new Date().toISOString() : null, review: rec.review || null }).select(COLS).single();
       if (error) throw error;
@@ -651,7 +763,7 @@ button, .btn { min-height: 44px; }
     async importGuest() {
       const local = lsGet(HKEY) || [];
       if (!this.cloud() || !local.length) return;
-      const rows = local.map(h => ({ created_at: new Date(h.at).toISOString(), city: h.city, area_key: h.areaKey || null, dish: h.dish, variant: h.variant || null, restaurant: h.rest, winner: h.winner,
+      const rows = local.map(h => ({ created_at: new Date(h.at).toISOString(), city: h.city, area_key: h.areaKey || null, dish: h.dish, variant: h.variant || null, qty: h.qty || 1, members: Array.isArray(h.members) ? h.members : null, restaurant: h.rest, winner: h.winner,
         total: h.total, saved: h.saved, totals: h.totals || {}, ordered_from: h.ordered || null, price: h.price ?? null, rating: h.rating || null, review: h.review || null }));
       const { error } = await sb.from("comparisons").insert(rows);
       if (!error) { lsDel(HKEY); toast(`Moved ${rows.length} saved item${rows.length > 1 ? "s" : ""} into your account.`); }
@@ -699,8 +811,10 @@ button, .btn { min-height: 44px; }
   }
   function setTab(t) {
     tab = t; lsSet(TKEY, t);
-    ["compare","discover","history"].forEach(k => { $("pane-" + k).hidden = k !== t; $("tab-" + k).setAttribute("aria-selected", k === t); $("tab-" + k).tabIndex = k === t ? 0 : -1; });
-    if (t === "discover") { renderDiscover(); loadDiscover(); }
+    $("intro").hidden = t !== "compare";
+    TABS.forEach(k => { $("pane-" + k).hidden = k !== t; $("tab-" + k).setAttribute("aria-selected", k === t); $("tab-" + k).tabIndex = k === t ? 0 : -1; });
+    if (t === "discover") { renderDiscover(); loadDiscover(); renderValue(); loadValue(); }
+    if (t === "deal") { deal ||= Object.assign(dealDefaults(), state.deal || {}); renderDealForm(); if (!$("dealResults").innerHTML.trim() && deal.dish.trim()) runDeal(); }
     if (t === "history") renderHistory();
     renderSummaryBar(ranking());
   }
@@ -728,6 +842,7 @@ button, .btn { min-height: 44px; }
   $("city").innerHTML = CITIES.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
   function syncInputs() {
     ["city","otherCity","area","dish","variant","rest"].forEach(k => { if (document.activeElement !== $(k)) $(k).value = state[k]; });
+    if (document.activeElement !== $("qty")) $("qty").value = state.qty > 1 ? state.qty : "";
     ["perkSwiggy","perkZomato"].forEach(k => $(k).checked = !!state.perks[k]);
     $("otherRow").hidden = state.city !== "other";
   }
@@ -819,7 +934,7 @@ button, .btn { min-height: 44px; }
   function contextLine() {
     const bits = [];
     bits.push(state.rest.trim() ? esc(state.rest.trim()) : "Restaurant not given");
-    bits.push(state.dish.trim() ? esc(state.dish.trim()) + (state.variant.trim() ? ` (${esc(state.variant.trim())})` : "") : "Dish not given");
+    bits.push(state.dish.trim() ? (state.qty > 1 ? state.qty + " × " : "") + esc(state.dish.trim()) + (state.variant.trim() ? ` (${esc(state.variant.trim())})` : "") : "Dish not given");
     bits.push(areaLabel() ? esc(areaLabel()) + ", " + esc(cityName()) : esc(cityName()) + ", locality not given");
     const perks = [["perkSwiggy", "Swiggy One"], ["perkZomato", "Zomato Gold"]].filter(([k]) => state.perks[k]).map(([, n]) => n);
     bits.push(perks.length ? "Member: " + perks.join(", ") : "No membership stated");
@@ -921,7 +1036,7 @@ button, .btn { min-height: 44px; }
       : `${esc(priced[0].a.name)} <b>${money2(priced[0].b.payable)}</b> <span class="label">${state.example ? "example prices" : "cheapest"} · ${priced.length}/${rows.length} priced</span>`;
   }
   let lastSavedSig = null;
-  const compareSig = () => JSON.stringify([state.city, state.dish.trim(), state.variant.trim(), state.rest.trim(), ranking().priced.map(r => [r.a.id, r.b.payable])]);
+  const compareSig = () => JSON.stringify([state.city, state.dish.trim(), state.variant.trim(), state.qty, state.rest.trim(), memberList(), ranking().priced.map(r => [r.a.id, r.b.payable])]);
 
   // ---------- Reviewing what OCR or pasted text found ----------
   const REVIEW = [...PARTS, ["pay", "Final amount payable"]];
@@ -972,9 +1087,12 @@ button, .btn { min-height: 44px; }
     const { priced } = ranking();
     const best = priced[0], worst = priced[priced.length - 1];
     return { at: Date.now(), city: cityName(), areaKey: areaKey(), dish: state.dish.trim().slice(0, 80), variant: state.variant.trim().slice(0, 60), rest: state.rest.trim().slice(0, 80),
+      qty: state.qty || 1, members: memberList(),
       winner: best.a.name.slice(0, 40), total: Math.round(best.b.payable), saved: Math.round(worst.b.payable - best.b.payable),
       totals: Object.fromEntries(priced.map(r => [r.a.name, Math.round(r.b.payable)])) };
   }
+  // Memberships at the time of saving, so member and non-member prices are never pooled.
+  const memberList = () => [["perkSwiggy", "Swiggy One"], ["perkZomato", "Zomato Gold"]].filter(([k]) => state.perks[k]).map(([, n]) => n);
   const reviewNote = (h) => !h.review ? "" : !store.cloud() ? "Saved in this browser; sign in to publish reviews."
     : h.reviewStatus === "ok" ? "Public" : h.reviewStatus === "reported" ? "Hidden after reports from other users." : "Not public: it may contain abusive words or personal details. Edit it to publish.";
 
@@ -1054,6 +1172,170 @@ button, .btn { min-height: 44px; }
   function startDiscoverTimer() {
     clearInterval(disc.timer);
     disc.timer = setInterval(() => { if (!document.hidden && tab === "discover" && !$("view-app").hidden) loadDiscover(); }, 30000);
+  }
+
+  // ---------- Find a deal (community price recommendations) ----------
+  // Thresholds for the confidence grades. Override in config.js: deals: { minUsers, strongUsers, strongObs, freshDays }.
+  const DEAL = Object.assign({ minUsers: 2, strongUsers: 3, strongObs: 5, freshDays: 7 }, (window.CHEAPEST_PLATE_CONFIG || {}).deals || {});
+  const CONF = {
+    strong: ["Strong evidence", `at least ${DEAL.strongUsers} people, ${DEAL.strongObs} reports, latest within ${DEAL.freshDays} days`],
+    limited: ["Limited evidence", `${DEAL.minUsers} or more people, but fewer reports or older ones`],
+    insufficient: ["Insufficient evidence", `fewer than ${DEAL.minUsers} people have reported this`]
+  };
+  let deal = null, dealRun = 0;
+  function dealDefaults() {
+    return { dish: state.dish || "", variant: state.variant || "", qty: state.qty || 1, city: state.city, otherCity: state.otherCity || "", area: areaKey() && /^\d{6}$/.test(areaKey()) ? areaKey() : (state.area || ""), days: 30, mem: "none" };
+  }
+  const dealCityName = () => deal.city === "other" ? (deal.otherCity.trim() || "") : (CITIES.find(c => c.id === deal.city) || CITIES[0]).name;
+  const dealAreaKey = () => { const a = deal.area || ""; const pin = a.match(/\b\d{6}\b/); if (pin) return pin[0]; const loc = a.split(",")[0].trim().toLowerCase(); return loc ? loc.slice(0, 40) : null; };
+  const myMemberApps = () => [["perkSwiggy", "swiggy"], ["perkZomato", "zomato"]].filter(([k]) => state.perks[k]).map(([, a]) => a);
+  function ago2(ts) {
+    const m = Math.round((Date.now() - Date.parse(ts)) / 60000);
+    if (m < 60) return m <= 1 ? "just now" : m + " minutes ago";
+    const h = Math.round(m / 60); if (h < 24) return h + (h === 1 ? " hour ago" : " hours ago");
+    const d = Math.round(h / 24); return d + (d === 1 ? " day ago" : " days ago");
+  }
+  const isStale = (ts) => Date.now() - Date.parse(ts) > DEAL.freshDays * 864e5;
+  const lastLine = (ts) => `${fmtWhen(Date.parse(ts)).replace("Entered", "Last reported")} (${ago2(ts)})`;
+  function dealLink(appName, restaurant) {
+    const k = appName.toLowerCase();
+    if (k === "swiggy") return `<a class="btn quiet" href="${esc(APPS.swiggy.url(restaurant))}" target="_blank" rel="noopener">Search ${esc(restaurant)} on Swiggy ↗</a>`;
+    const known = Object.values(APPS).find(a => a.name.toLowerCase() === k);
+    if (k === "zomato") return `<a class="btn quiet" href="https://www.zomato.com/" target="_blank" rel="noopener">Open Zomato ↗</a>`;
+    if (known && !known.appOnly && known.url) return `<a class="btn quiet" href="${esc(known.url())}" target="_blank" rel="noopener">Open ${esc(known.site || known.name)} ↗</a>`;
+    return known && known.appOnly ? `<span class="tag">${esc(known.name)} is app only</span>` : "";
+  }
+  const range = (x) => +x.low === +x.high ? money2(+x.low) : `${money2(+x.low)}–${money2(+x.high)}`;
+  const people = (n) => `${n} ${n === 1 ? "person" : "people"}`;
+  const reports = (n) => `${n} report${n === 1 ? "" : "s"}`;
+  function confHtml(c) { return `<span class="conf ${c}" title="${esc(CONF[c][1])}">${CONF[c][0]}</span>`; }
+  function appListHtml(apps, bestApp) {
+    return `<ul class="applist">${apps.map(x => `<li class="${x.app === bestApp ? "top" : ""}"><span>${esc(x.app)}${x.app === bestApp ? " · cheapest here" : ""}</span><b>${money2(+x.median)}</b>
+      <small>median of ${people(x.contributors)} · ${reports(x.observations)} · range ${range(x)} · ${CONF[x.confidence][0].toLowerCase()} · ${esc(ago2(x.last))}${isStale(x.last) ? " · historical" : ""}</small></li>`).join("")}</ul>`;
+  }
+  function dealBlock(res, title, q) {
+    const list = res.restaurants || [];
+    const ok = list.filter(r => r.best.confidence !== "insufficient"), weak = list.filter(r => r.best.confidence === "insufficient");
+    const what = `${q.qty > 1 ? q.qty + " × " : ""}${esc(q.dish)}${q.variant ? " (" + esc(q.variant) + ")" : ""}`;
+    const where = esc(q.city) + (q.area ? ", " + esc(q.area) : "");
+    const when = q.days ? `the last ${q.days === 1 ? "24 hours" : q.days + " days"}` : "all reports";
+    let html = `<div class="dres-block">${title ? `<div class="head"><h2 style="font-size:26px">${title}</h2><span class="label">${res.observations} reports · ${people(res.contributors)}</span></div>` : ""}`;
+    if (!list.length) {
+      html += `<div class="empty-cta"><h3>No prices reported for this yet.</h3>
+        <p>No one has saved a comparison for ${what} in ${where} with a restaurant named, in ${when}${q.memberMode ? " (with these memberships)" : ""}.</p>
+        <div class="chips-inline">
+          ${q.area ? `<button type="button" data-dwiden="area">Search all of ${esc(q.city)}</button>` : ""}
+          ${q.days ? `<button type="button" data-dwiden="days">Include all history</button>` : ""}
+          <button type="button" data-contribute>Compare and contribute a price</button>
+        </div>
+        ${(res.other_variants || []).length ? `<p>Reports exist for other menu items of this dish (not merged with yours):</p><div class="chips-inline">${res.other_variants.map(v => `<button type="button" data-dvariant="${esc(v.variant)}" data-dqty="${v.qty}">${v.qty > 1 ? v.qty + " × " : ""}${esc(v.variant || "No menu item")} · ${reports(v.observations)}</button>`).join("")}</div>` : ""}
+        ${res.unknown_membership ? `<p class="foot">${reports(res.unknown_membership)} saved before memberships were recorded ${res.unknown_membership === 1 ? "is" : "are"} left out for Swiggy and Zomato.</p>` : ""}
+      </div></div>`;
+      return html;
+    }
+    if (ok.length) {
+      const r = ok[0], b = r.best, tie = ok[1] && +ok[1].best.median === +b.median ? ok[1] : null;
+      html += `<p class="label">${tie ? "Joint best deal for your search" : "Best deal for your search"} · ${what} · ${where}</p>
+        <div class="deal-best">
+          <span class="rname">${esc(r.name)}</span>
+          <div class="price"><b>${money2(+b.median)}</b><span>via ${esc(b.app)}</span>${confHtml(b.confidence)}</div>
+          ${isStale(b.last) ? `<p class="stale">Historical: no report in the last ${DEAL.freshDays} days. The price may have changed.</p>` : ""}
+          <dl class="facts">
+            <dt>Evidence</dt><dd>${reports(b.observations)} from ${people(b.contributors)}</dd>
+            <dt>Median</dt><dd>${money2(+b.median)} (each person counted once)</dd>
+            <dt>Range</dt><dd>${range(b)}</dd>
+            <dt>Latest</dt><dd>${esc(lastLine(b.last))}</dd>
+          </dl>
+          ${r.apps.length > 1 ? `<p class="lbl">Other apps for this restaurant</p>${appListHtml(r.apps, b.app)}` : `<p class="foot">No other app prices reported for this restaurant yet.</p>`}
+          ${tie ? `<p class="foot"><b>Tie:</b> ${esc(tie.name)} via ${esc(tie.best.app)} has the same median, ${money2(+tie.best.median)}. It’s listed second because it has ${tie.best.contributors < b.contributors ? "fewer contributors" : "older reports"}.</p>` : ""}
+          <div class="btns">${dealLink(b.app, r.name)}</div>
+          <p class="foot">These are prices people paid, not live prices. Check the app before ordering.</p>
+        </div>`;
+      if (ok.length > 1) {
+        html += `<h3 class="subhead" style="margin-top:12px">Other restaurants</h3><ul class="alts">${ok.slice(1).map((x, i) => `<li><details>
+          <summary><span class="rank">${i + 2}</span><span class="nm">${esc(x.name)}</span><span class="pr">${money2(+x.best.median)}</span>
+            <span class="sub">via ${esc(x.best.app)} · ${people(x.best.contributors)} · ${CONF[x.best.confidence][0]} · ${esc(ago2(x.best.last))}${isStale(x.best.last) ? " · historical" : ""}</span></summary>
+          <div class="inner">${appListHtml(x.apps, x.best.app)}<div class="btns">${dealLink(x.best.app, x.name)}</div></div>
+        </details></li>`).join("")}</ul>`;
+      }
+    } else {
+      html += `<div class="empty-cta"><h3>Not enough evidence to recommend yet.</h3><p>There are reports, but no price has come from ${DEAL.minUsers} or more different people. The early reports are below, unranked as recommendations.</p></div>`;
+    }
+    if (weak.length) {
+      html += `<h3 class="subhead" style="margin-top:12px">Early reports — not a recommendation</h3>
+        <p class="foot">Fewer than ${DEAL.minUsers} people have reported each of these, so they can’t be relied on.</p>
+        <ul class="alts">${weak.map(x => `<li><details>
+          <summary><span class="rank">·</span><span class="nm">${esc(x.name)}</span><span class="pr">${money2(+x.best.median)}</span>
+            <span class="sub">via ${esc(x.best.app)} · ${reports(x.best.observations)} from ${people(x.best.contributors)} · ${esc(ago2(x.best.last))}</span></summary>
+          <div class="inner">${appListHtml(x.apps, x.best.app)}</div></details></li>`).join("")}</ul>`;
+    }
+    return html + `</div>`;
+  }
+  function renderDealForm() {
+    $("dCity").innerHTML = CITIES.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+    $("dDish").value = deal.dish; $("dVariant").value = deal.variant; $("dQty").value = deal.qty > 1 ? deal.qty : "";
+    $("dCity").value = deal.city; $("dArea").value = deal.area; $("dOther").value = deal.otherCity; $("dOtherRow").hidden = deal.city !== "other";
+    document.querySelectorAll("[data-days]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.days === deal.days));
+    const mine = myMemberApps();
+    if (!mine.length && deal.mem !== "none") deal.mem = "none";
+    document.querySelectorAll("[data-mem]").forEach(b => { b.setAttribute("aria-pressed", b.dataset.mem === deal.mem); b.disabled = b.dataset.mem !== "none" && !mine.length; });
+    $("dMemNote").textContent = mine.length ? `Your memberships: ${memberList().join(", ")}. Member prices are only used for those apps, and only from people who had the same membership.`
+      : "Mark Swiggy One or Zomato Gold under “Apps and memberships” on Compare to see member prices.";
+    $("dThresholds").textContent = `Confidence: “${CONF.strong[0]}” needs ${CONF.strong[1]}; “${CONF.limited[0]}” needs ${CONF.limited[1]}; anything less is “${CONF.insufficient[0]}” and is never shown as the best deal.`;
+  }
+  async function runDeal() {
+    const q = { dish: deal.dish.trim(), variant: deal.variant.trim(), qty: deal.qty || 1, city: dealCityName(), area: dealAreaKey(), days: deal.days };
+    const box = $("dealResults");
+    if (!configured) { box.innerHTML = `<div class="empty-cta"><h3>Community prices aren’t connected on this copy of Nom Nom.</h3><p>Find a deal needs the shared Supabase database (see the README). Guest history can’t be pooled across people.</p></div>`; return; }
+    if (!q.dish) { $("dStatus").textContent = "Enter a dish to search."; $("dDish").focus(); return; }
+    if (!q.city) { $("dStatus").textContent = "Enter a city."; $("dOther").focus(); return; }
+    $("dStatus").textContent = "Searching…";
+    const run = ++dealRun;
+    const call = (apps) => sb.rpc("find_deals", { p_city: q.city, p_dish: q.dish, p_variant: q.variant, p_area: q.area, p_qty: q.qty, p_days: q.days || null,
+      p_member_apps: apps, p_min_users: DEAL.minUsers, p_strong_users: DEAL.strongUsers, p_strong_obs: DEAL.strongObs, p_fresh_days: DEAL.freshDays });
+    try {
+      const mine = myMemberApps();
+      const modes = deal.mem === "both" ? [["Without membership", []], ["With your memberships", mine]] : deal.mem === "mine" ? [["", mine]] : [["", []]];
+      const results = await Promise.all(modes.map(([, apps]) => call(apps)));
+      if (run !== dealRun) return;
+      const err = results.find(r => r.error);
+      if (err) throw err.error;
+      box.innerHTML = modes.map(([title, apps], i) => dealBlock(results[i].data, title, { ...q, memberMode: apps.length > 0 })).join("");
+      $("dStatus").textContent = "";
+    } catch (e) {
+      if (run !== dealRun) return;
+      $("dStatus").textContent = "";
+      box.innerHTML = `<div class="empty-cta"><h3>Couldn’t reach the community prices.</h3><p>${/find_deals/.test(e?.message || "") ? "The database hasn’t been updated for Find a deal yet: run migrations/002_find_a_deal.sql in Supabase." : "Check your connection and try again."}</p><button type="button" data-dretry>Try again</button></div>`;
+    }
+  }
+
+  // ---------- Discover: price-based lists ----------
+  let valueData = null;
+  async function loadValue() {
+    if (!sb) return renderValue();
+    const a = discArgs();
+    if (discScope() === "area" && !a.p_area) { valueData = null; return renderValue(); }
+    const { data, error } = await sb.rpc("value_stats", { p_city: a.p_city, p_area: a.p_area, p_days: 30, p_min_users: DEAL.minUsers });
+    valueData = error ? { error: true } : data; renderValue();
+  }
+  function renderValue() {
+    const none = (t) => `<li class="none">${t}</li>`;
+    if (!configured) { ["vPopular","vApps","vValue","vConsistent"].forEach(id => $(id).innerHTML = none("Needs the shared database.")); return; }
+    const v = valueData;
+    if (!v) { ["vPopular","vApps","vValue","vConsistent"].forEach(id => $(id).innerHTML = none(discScope() === "area" && !areaKey() ? "No area set." : "Loading…")); return; }
+    if (v.error) { ["vPopular","vApps","vValue","vConsistent"].forEach(id => $(id).innerHTML = none("Couldn’t load price data.")); return; }
+    $("vPopular").innerHTML = (v.cheapest_for_popular || []).map(x => `<li><span class="v1">${x.qty > 1 ? x.qty + " × " : ""}${esc(x.dish)}${x.variant ? " (" + esc(x.variant) + ")" : ""}</span><span class="v2">${money2(+x.median)}</span>
+      <span class="v3">${esc(x.restaurant)} via ${esc(x.app)} · cheapest of ${x.restaurants} restaurant${x.restaurants > 1 ? "s" : ""} · ${people(x.restaurant_contributors)}${x.restaurant_contributors < DEAL.minUsers ? " · insufficient evidence" : ""}</span></li>`).join("")
+      || none("No restaurant prices reported yet. Name the restaurant when you save a comparison.");
+    $("vApps").innerHTML = (v.aggregators || []).map(x => `<li><span class="v1">${esc(x.app)}</span><span class="v2">${x.cheapest_pct}%</span>
+      <span class="v3">cheapest in ${x.cheapest} of ${x.comparisons} comparisons it was in · typically ${x.median_premium_pct}% above the cheapest</span></li>`).join("")
+      || none("Needs comparisons with at least two app prices.");
+    $("vValue").innerHTML = (v.best_value || []).map(x => `<li><span class="v1">${esc(x.restaurant)}</span><span class="v2">−${x.below_typical_pct}%</span>
+      <span class="v3">below the typical price for the same dish · ${x.dishes} dish${x.dishes > 1 ? "es" : ""} · ${people(x.contributors)}</span></li>`).join("")
+      || none("Needs the same dish reported at two or more restaurants.");
+    $("vConsistent").innerHTML = (v.consistent || []).map(x => `<li><span class="v1">${esc(x.restaurant)}</span><span class="v2">${x.at_or_below_typical_pct}%</span>
+      <span class="v3">of ${reports(x.observations)} at or below the typical price · ${people(x.contributors)}</span></li>`).join("")
+      || none(`Needs at least 3 reports from ${DEAL.minUsers}+ people per restaurant.`);
   }
 
   // ---------- History ----------
@@ -1205,8 +1487,9 @@ button, .btn { min-height: 44px; }
   // ---------- Events: compare ----------
   document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) setTab(b.dataset.tab); });
   document.querySelector(".tabs").addEventListener("keydown", e => {
-    const order = ["compare","discover","history"], i = order.indexOf(tab);
-    if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const n = order[(i + (e.key === "ArrowRight" ? 1 : 2)) % 3]; setTab(n); $("tab-" + n).focus(); }
+    const i = TABS.indexOf(tab), n = TABS.length;
+    const next = e.key === "ArrowRight" ? TABS[(i + 1) % n] : e.key === "ArrowLeft" ? TABS[(i + n - 1) % n] : e.key === "Home" ? TABS[0] : e.key === "End" ? TABS[n - 1] : null;
+    if (next) { e.preventDefault(); setTab(next); $("tab-" + next).focus(); }
   });
   $("city").addEventListener("change", e => { state.city = e.target.value; disc.stats = null; cityStats = null; renderAll(); loadCityStats(); });
   $("otherCity").addEventListener("input", e => { state.otherCity = e.target.value; renderResult(); save(); });
@@ -1215,6 +1498,7 @@ button, .btn { min-height: 44px; }
   $("dish").addEventListener("input", e => { state.dish = e.target.value; renderResult(); save(); });
   $("rest").addEventListener("input", e => { state.rest = e.target.value; renderResult(); save(); });
   $("variant").addEventListener("input", e => { state.variant = e.target.value; renderResult(); save(); });
+  $("qty").addEventListener("input", e => { const v = e.target.value.replace(/\D/g, "").slice(0, 2); if (v !== e.target.value) e.target.value = v; state.qty = Math.min(Math.max(+v || 1, 1), 50); renderResult(); save(); });
   ["perkSwiggy","perkZomato"].forEach(k => $(k).addEventListener("change", e => { state.perks[k] = e.target.checked; renderChips(); renderResult(); save(); }));
   $("chips").addEventListener("click", e => {
     const b = e.target.closest(".chip"); if (!b) return;
@@ -1346,7 +1630,7 @@ button, .btn { min-height: 44px; }
   // ---------- Events: discover ----------
   $("pane-discover").addEventListener("click", async e => {
     const sc = e.target.closest("[data-scope]");
-    if (sc) { disc.scope = sc.dataset.scope; disc.stats = null; disc.reviews = null; renderDiscover(); loadDiscover(); return; }
+    if (sc) { disc.scope = sc.dataset.scope; disc.stats = null; disc.reviews = null; valueData = null; renderDiscover(); loadDiscover(); renderValue(); loadValue(); return; }
     if (e.target.closest("[data-contribute]")) { setTab("compare"); $("dish").focus(); return; }
     const rep = e.target.closest("[data-report]");
     if (rep) {
@@ -1359,6 +1643,33 @@ button, .btn { min-height: 44px; }
       rep.textContent = "Reported";
       if (data === "hidden") loadDiscover();
     }
+  });
+
+  // ---------- Events: find a deal ----------
+  const saveDeal = () => { state.deal = { ...deal }; save(); };
+  $("dealForm").addEventListener("input", e => {
+    const t = e.target;
+    if (t.id === "dDish") deal.dish = t.value;
+    if (t.id === "dVariant") deal.variant = t.value;
+    if (t.id === "dQty") { const v = t.value.replace(/\D/g, "").slice(0, 2); if (v !== t.value) t.value = v; deal.qty = Math.min(Math.max(+v || 1, 1), 50); }
+    if (t.id === "dArea") deal.area = t.value;
+    if (t.id === "dOther") deal.otherCity = t.value;
+    saveDeal();
+  });
+  $("dCity").addEventListener("change", e => { deal.city = e.target.value; $("dOtherRow").hidden = deal.city !== "other"; saveDeal(); });
+  $("dealForm").addEventListener("click", e => {
+    const d = e.target.closest("[data-days]"), m = e.target.closest("[data-mem]");
+    if (d) { deal.days = +d.dataset.days; saveDeal(); renderDealForm(); }
+    if (m && !m.disabled) { deal.mem = m.dataset.mem; saveDeal(); renderDealForm(); }
+  });
+  $("dealForm").addEventListener("submit", e => { e.preventDefault(); runDeal(); });
+  $("dealResults").addEventListener("click", e => {
+    const w = e.target.closest("[data-dwiden]");
+    if (w) { if (w.dataset.dwiden === "area") deal.area = ""; else deal.days = 0; saveDeal(); renderDealForm(); runDeal(); return; }
+    const v = e.target.closest("[data-dvariant]");
+    if (v) { deal.variant = v.dataset.dvariant; deal.qty = +v.dataset.dqty || 1; saveDeal(); renderDealForm(); runDeal(); return; }
+    if (e.target.closest("[data-dretry]")) { runDeal(); return; }
+    if (e.target.closest("[data-contribute]")) { setTab("compare"); $("dish").focus(); }
   });
 
   // ---------- Events: history ----------

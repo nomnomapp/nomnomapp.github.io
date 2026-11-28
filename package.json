@@ -1,0 +1,8 @@
+{
+  "name": "nom-nom",
+  "private": true,
+  "description": "Static site; these dependencies are only for running the tests.",
+  "type": "module",
+  "scripts": { "test": "node tests/bill.test.mjs && node tests/deals.test.mjs" },
+  "devDependencies": { "@electric-sql/pglite": "0.2.17" }
+}
