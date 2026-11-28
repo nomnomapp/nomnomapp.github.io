@@ -2,7 +2,7 @@
 
 A minimal web page for comparing what food delivery apps in India charge for the same order, with delivery fees, platform fees, GST, discounts and memberships counted.
 
-Live site: https://indranil-sscu.github.io/nom-nom/
+Live site: https://nomnomapp.github.io/
 
 ## What it does
 
@@ -83,7 +83,7 @@ Sign-in and saved history use a free [Supabase](https://supabase.com) project. U
 
 1. Create a free project at supabase.com.
 2. Open **SQL Editor**, paste the contents of [`schema.sql`](schema.sql) and run it, then run the migrations in order: [`002_find_a_deal.sql`](migrations/002_find_a_deal.sql), [`003_spending.sql`](migrations/003_spending.sql), [`004_privacy_hardening.sql`](migrations/004_privacy_hardening.sql), [`005_review_moderation.sql`](migrations/005_review_moderation.sql), [`006_review_fixes.sql`](migrations/006_review_fixes.sql), [`007_recency_midnight_fix.sql`](migrations/007_recency_midnight_fix.sql), [`008_discover_member_prices.sql`](migrations/008_discover_member_prices.sql). (If you ever re-run 006, run 008 again after it.) (Existing projects: run only the ones you haven't.) This creates the `profiles` and `comparisons` tables with row level security, so each person can only see their own data, plus the functions that serve the anonymous statistics. Everything is safe to run again. Run each migration before publishing the matching site update: the site writes the new columns (`coupon_applied` in 004, `source` in 006) and reads the new response shapes.
-3. In **Authentication → URL Configuration**, set **Site URL** to `https://indranil-sscu.github.io/nom-nom/` and add the same URL under **Redirect URLs**.
+3. In **Authentication → URL Configuration**, set **Site URL** to `https://nomnomapp.github.io/` and add the same URL under **Redirect URLs**.
 4. Google sign-in (recommended, so anyone can sign in): see *Turning on Google sign-in* below. The page shows the Google button by itself once the provider is on.
 5. In **Project Settings → API**, copy the **Project URL** and the **anon public** key into `config.js`, then commit and push.
 
@@ -98,7 +98,7 @@ Free; needs a Google account.
 1. Go to [console.cloud.google.com](https://console.cloud.google.com), create a project (for example "Nom Nom").
 2. **APIs & Services → OAuth consent screen** (Google Auth Platform → Branding): app name *Nom Nom*, your support email, then under **Audience** choose **External** and **Publish app** so anyone can sign in, not only test users. Only the default scopes (email, profile, openid) are used, so no Google review is needed.
 3. **APIs & Services → Credentials → Create credentials → OAuth client ID**, type **Web application**.
-   - Authorized JavaScript origins: `https://indranil-sscu.github.io`
+   - Authorized JavaScript origins: `https://nomnomapp.github.io`
    - Authorized redirect URIs: `https://pdmvyujstqqqygwhsstr.supabase.co/auth/v1/callback`
 4. Copy the **Client ID** and **Client secret**.
 5. In Supabase: **Authentication → Sign In / Providers → Google**, switch it on, paste the Client ID and Client secret, save.
