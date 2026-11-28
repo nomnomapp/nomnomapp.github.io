@@ -1,4 +1,4 @@
-// Privacy and moderation tests: loads schema.sql and every migration (002 to 006) into an in-memory Postgres (PGlite),
+// Privacy and moderation tests: loads schema.sql and every migration (002 to 007) into an in-memory Postgres (PGlite),
 // then checks the thresholds, what the public functions return, what the anon role can reach, and review reports.
 // Run: npm test
 import { PGlite } from "@electric-sql/pglite";
@@ -18,8 +18,8 @@ await db.exec(`create schema auth; create table auth.users (id uuid primary key,
   grant execute on function auth.uid() to anon, authenticated;
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-for (const f of ["schema.sql", "migrations/002_find_a_deal.sql", "migrations/003_spending.sql", "migrations/004_privacy_hardening.sql", "migrations/005_review_moderation.sql", "migrations/006_review_fixes.sql"]) await db.exec(read(f));
-for (const f of ["migrations/004_privacy_hardening.sql", "migrations/005_review_moderation.sql", "migrations/006_review_fixes.sql"]) await db.exec(read(f));   // safe to run twice
+for (const f of ["schema.sql", "migrations/002_find_a_deal.sql", "migrations/003_spending.sql", "migrations/004_privacy_hardening.sql", "migrations/005_review_moderation.sql", "migrations/006_review_fixes.sql", "migrations/007_recency_midnight_fix.sql"]) await db.exec(read(f));
+for (const f of ["migrations/004_privacy_hardening.sql", "migrations/005_review_moderation.sql", "migrations/006_review_fixes.sql", "migrations/007_recency_midnight_fix.sql"]) await db.exec(read(f));   // safe to run twice
 const U = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, "0")}`;
 for (let i = 1; i <= 14; i++) await db.query("insert into auth.users values ($1)", [U(i)]);
 const q = async (sql, args) => (await db.query(sql, args)).rows;
@@ -89,6 +89,8 @@ ok("totals count only what is shown", r.contributors === 5 && r.observations ===
 const lab = async (h) => (await q("select public.recency_label(now() - ($1 || ' hours')::interval) as v", [String(h)]))[0].v;
 const lbl = [await lab(0), await lab(24 * 3), await lab(24 * 20), await lab(24 * 60)];
 ok("recency labels", lbl[0] === "today" && lbl[1] === "this week" && lbl[2] === "this month" && lbl[3] === "earlier", lbl);
+const src = (await q("select pg_get_functiondef('public.recency_label(timestamptz)'::regprocedure) as d"))[0].d;
+ok("'today' rounds the hour in India time (not UTC), so it's right just after midnight IST", /date_trunc\('hour', now\(\) at time zone 'Asia\/Kolkata'\)/.test(src), src);
 
 // Matching: case, spaces and trailing punctuation do not matter; different menu items never merge
 for (const [u, v, p] of [[1, "Half plate", 110], [2, "  HALF   plate. ", 112], [3, "half plate!", 111]]) await add(u, "Restaurant E", { Swiggy: p }, { variant: v });
