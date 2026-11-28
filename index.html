@@ -328,6 +328,8 @@ button, .btn { min-height: 44px; }
 .a-scope.block { gap: 16px; }
 .bill-rule { display: grid; gap: 6px; }
 .bill-rule p { margin: 0; }
+.vmem .seg button { text-transform: none; letter-spacing: 0; font: 500 13px var(--sans); padding: 0 10px; }
+.vmem .seg button:disabled { opacity: .4; }
 .static-note { font: 500 11px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
 .who { flex-wrap: wrap; }
 @media (max-width: 480px) { .seg button { padding: 0 10px; } .head { flex-wrap: wrap; } }
@@ -613,8 +615,14 @@ button, .btn { min-height: 44px; }
         <ul class="list small" id="restList"></ul>
       </aside>
       <section class="a-value" aria-labelledby="value-cap">
-        <div class="head"><h2 id="value-cap">Cheapest, not most popular</h2><span class="label">Prices shown: non-member only</span></div>
-        <p class="foot">Popular doesn’t mean cheap. These lists come from the final checkout prices people reported, compared like for like (same dish, menu item and quantity). They follow the time period above and use non-member prices only, so membership prices are never mixed in.</p>
+        <div class="head"><h2 id="value-cap">Cheapest, not most popular</h2><span class="label" id="vMemHead">Prices shown: non-member only</span></div>
+        <p class="foot">Popular doesn’t mean cheap. These lists come from the final checkout prices people reported, compared like for like (same dish, menu item and quantity). They follow the time period above. Member and non-member prices are never mixed.</p>
+        <div class="ctl vmem"><span class="lbl" id="vMemLbl">Prices</span>
+          <div class="seg" role="group" aria-labelledby="vMemLbl" id="vMem">
+            <button type="button" data-vmem="none" aria-pressed="true">Without membership</button><button type="button" data-vmem="mine" aria-pressed="false">With my memberships</button>
+          </div>
+          <p class="foot" id="vMemNote"></p>
+        </div>
         <div class="value-grid">
           <div><h3 class="subhead">Cheapest place for popular dishes</h3><ul class="vlist" id="vPopular"></ul></div>
           <div><h3 class="subhead">Apps that come out cheapest</h3><ul class="vlist" id="vApps"></ul></div>
@@ -832,7 +840,7 @@ button, .btn { min-height: 44px; }
   function renderPerks() { Object.entries(PERK_BOXES).forEach(([k, ids]) => ids.forEach(id => { $(id).checked = !!state.perks[k]; })); }
   function setPerk(k, on) {
     state.perks[k] = !!on; save(); renderPerks();
-    if (!$("view-app").hidden) { renderChips(); renderResult(); if (deal) renderDealForm(); }
+    if (!$("view-app").hidden) { renderChips(); renderResult(); if (deal) renderDealForm(); if (tab === "discover") { valueData = null; renderValue(); loadValue(); } }
     persistPerks();
   }
   // Signed in: keep the profile row in step, so a reload doesn't bring the old value back.
@@ -1239,7 +1247,7 @@ button, .btn { min-height: 44px; }
     : "Hidden: it may contain abusive words or personal details. Edit it to publish.";
 
   // ---------- Discover (live, anonymous) ----------
-  let disc = { scope: null, days: 30, stats: null, reviews: null, at: 0, timer: null, err: false };
+  let disc = { scope: null, days: 30, vmem: "none", stats: null, reviews: null, at: 0, timer: null, err: false };
   const discScope = () => disc.scope || (areaKey() && hasCity() ? "area" : hasCity() ? "city" : "all");
   function discArgs() {
     const s = discScope();
@@ -1475,11 +1483,25 @@ button, .btn { min-height: 44px; }
     if (!sb) return renderValue();
     const a = discArgs();
     if ((discScope() === "area" && !a.p_area) || (discScope() !== "all" && !hasCity())) { valueData = null; return renderValue(); }
-    const { data, error } = await sb.rpc("value_stats", { p_city: a.p_city, p_area: a.p_area, p_days: a.p_days, p_min_users: DEAL.minUsers });
-    if (JSON.stringify(discArgs()) !== JSON.stringify(a)) return;
+    const mem = valueMemberApps(); a.mem = mem;
+    const { data, error } = await sb.rpc("value_stats", { p_city: a.p_city, p_area: a.p_area, p_days: a.p_days, p_min_users: DEAL.minUsers, p_member_apps: mem });
+    if (JSON.stringify({ ...discArgs(), mem: valueMemberApps() }) !== JSON.stringify(a)) return;
     valueData = error ? { error: true } : data; renderValue();
   }
+  // Member prices: the same rule as Find a deal. Apps you have a membership on use only prices from people with that
+  // membership; every other app uses non-member prices.
+  const valueMemberApps = () => disc.vmem === "mine" ? myMemberApps() : [];
+  function renderValueMem() {
+    const mine = myMemberApps();
+    if (!mine.length) disc.vmem = "none";
+    document.querySelectorAll("[data-vmem]").forEach(b => { b.setAttribute("aria-pressed", b.dataset.vmem === disc.vmem); b.disabled = b.dataset.vmem === "mine" && !mine.length; });
+    $("vMemHead").textContent = disc.vmem === "mine" ? `Prices shown: with ${memberList().join(" and ")}` : "Prices shown: non-member only";
+    $("vMemNote").textContent = !mine.length ? "Tick Swiggy One or Zomato Gold under “Apps and memberships” on Compare to see member prices."
+      : disc.vmem === "mine" ? `${memberList().join(" and ")} prices come only from people who had the same membership; other apps use non-member prices. Member lists fill up more slowly, because each figure still needs ${PV.minPeople} people.`
+      : `Showing what anyone pays without a membership. Choose “With my memberships” to use ${memberList().join(" and ")} prices.`;
+  }
   function renderValue() {
+    renderValueMem();
     const none = (t) => `<li class="none">${t}</li>`;
     if (!configured) { ["vPopular","vApps","vValue","vConsistent"].forEach(id => $(id).innerHTML = none("Needs the shared database.")); return; }
     const v = valueData;
@@ -1893,6 +1915,8 @@ button, .btn { min-height: 44px; }
     const sc = e.target.closest("[data-scope]");
     if (sc) { disc.scope = sc.dataset.scope; disc.stats = null; disc.reviews = null; valueData = null; renderDiscover(); loadDiscover(); renderValue(); loadValue(); return; }
     const dd = e.target.closest("[data-ddays]");
+    const vm = e.target.closest("[data-vmem]");
+    if (vm && !vm.disabled) { disc.vmem = vm.dataset.vmem; valueData = null; renderValue(); loadValue(); return; }
     if (dd) { disc.days = +dd.dataset.ddays; disc.stats = null; valueData = null; renderDiscover(); loadDiscover(); renderValue(); loadValue(); return; }
     if (e.target.closest("[data-contribute]")) { setTab("compare"); $("dish").focus(); return; }
     const rep = e.target.closest("[data-report]");
