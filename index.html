@@ -99,9 +99,13 @@ section, .block { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14p
 .row input::placeholder { color: var(--ink-2); opacity: 1; }
 .row input:focus::placeholder { color: transparent; }
 .row:focus-within { box-shadow: inset 3px 0 0 var(--accent-ink); outline: 2px solid var(--accent-ink); outline-offset: -2px; }
-.two { display: grid; grid-template-columns: 1fr 1fr; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .two .row + .row { border-top: 0; border-left: 1px solid var(--line); }
-@media (max-width: 480px) { .two { grid-template-columns: 1fr; } .two .row + .row { border-left: 0; border-top: 1px solid var(--line); } .brand { font-size: 44px; } }
+/* The City / Area pair sits side by side only when its card is wide enough. In the narrow Find a deal column, or on a
+   phone, it stacks, so the area field is never squeezed and its focus ring never spills out of the card. */
+.group:has(> .two) { container-type: inline-size; }
+@container (max-width: 540px) { .two { grid-template-columns: minmax(0, 1fr); } .two .row + .row { border-left: 0; border-top: 1px solid var(--line); } }
+@media (max-width: 480px) { .brand { font-size: 44px; } }
 
 /* Buttons */
 button, .btn {
