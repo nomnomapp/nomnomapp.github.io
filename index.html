@@ -662,28 +662,55 @@ textarea { width: 100%; min-height: 96px; font: 15px/1.4 var(--font); color: var
       document.head.appendChild(s);
     });
   }
-  // OCR reads "₹" as 2, %, X, F or ¥. Fix the clear cases, then use the bill's own arithmetic to settle the "2" ones.
+  // OCR has no "₹" glyph, so it guesses: it drops it, reads it as a digit (2, 3, 7…), a symbol (%, X, ?), or merges it
+  // with the next digit. Try the likely repairs and keep the reading whose lines add up to the "To Pay" total.
   function parseOcrText(raw) {
-    let text = raw.replace(/[|]/g, " ").replace(/(^|[\s\-−])[%X¥F£€?](?=\d)/gm, "$1₹").replace(/(^|\s)[Rr][sS]\.?\s?(?=\d)/gm, "$1₹").replace(/[Oo](?=\d{2})/g, "0");
-    const lines = text.split(/\n/);
-    const cand = [];
-    lines.forEach((l, i) => { if (/(^|[\s\-−])2\d{2,}(\.\d+)?\s*$/.test(l) && !/₹\s*2\d{2,}(\.\d+)?\s*$/.test(l)) cand.push(i); });
-    const ok = (p) => p.item !== null && p.toPay !== null && Math.abs(p.item + p.delivery + p.fees - p.off - p.toPay) < 1;
-    const variant = (mask) => lines.map((l, i) => { const k = cand.indexOf(i); return k >= 0 && (mask >> k) & 1 ? l.replace(/(^|[\s\-−])2(\d{2,}(\.\d+)?\s*)$/, "$1₹$2") : l; }).join("\n");
-    if (cand.length && cand.length <= 10) {
-      let best = null;
-      for (let mask = 0; mask < (1 << cand.length); mask++) {
-        const p = parseBillText(variant(mask));
-        if (!ok(p)) continue;
-        // OCR misreads the rupee sign the same way across one screenshot: prefer fixing all or none, then the smaller bill.
-        const bits = mask.toString(2).split("1").length - 1, score = Math.min(bits, cand.length - bits);
-        if (!best || score < best.score || (score === best.score && p.toPay < best.p.toPay)) best = { p, score };
-      }
-      if (best) return best.p;
-      const amountLines = lines.filter(l => /\d\s*$/.test(l)).length;
-      if (cand.length >= Math.max(2, amountLines * 0.6)) return parseBillText(variant((1 << cand.length) - 1));
+    const text = raw.replace(/[|]/g, " ").replace(/(^|[\s\-−])[%X¥F£€?](?=\d)/gm, "$1₹").replace(/(^|\s)[Rr][sS]\.?\s?(?=\d)/gm, "$1₹").replace(/[Oo](?=\d{2})/g, "0");
+    const entries = billEntries(text);
+    const parts = entries.filter(e => e.kind !== "eta");
+    const eta = entries.filter(e => e.kind === "eta").map(e => e.v).pop() ?? null;
+    if (!parts.some(e => e.kind === "toPay") || !parts.some(e => e.kind === "item") || parts.length > 10) return sumEntries(entries);
+    const intLen = (r) => r.split(".")[0].replace(/,/g, "").length;
+    const dropFirst = (r) => parseFloat(r.replace(/,/g, "").slice(1));
+    const opts = parts.map(e => [{ v: e.v, cost: 0 }].concat(!e.hasRupee && intLen(e.raw) >= 3 ? [{ v: dropFirst(e.raw), cost: 1 }] : []));
+    const subseq = (small, big) => { let i = 0; for (const ch of big) if (ch === small[i]) i++; return i === small.length; };
+    const totalOf = (vals) => {
+      const p = { item: null, delivery: 0, fees: 0, off: 0, toPay: null, eta };
+      parts.forEach((e, i) => { const v = vals[i]; if (e.kind === "item") p.item = v; else if (e.kind === "toPay") p.toPay = v; else p[e.kind] += v; });
+      return p;
+    };
+    const gapOf = (p) => p.toPay - (p.item + p.delivery + p.fees - p.off);
+    // Direct readings beat solved ones; among equals, the smaller bill wins (a dropped "₹" only ever adds digits).
+    let best = null, solvedBest = null;
+    const size = (p) => p.item + p.delivery + p.fees + p.off;
+    const better = (cur, p, cost) => {
+      if (!cur) return true;
+      if (Math.abs(p.toPay - cur.p.toPay) > 0.5) return p.toPay < cur.p.toPay;
+      if (Math.abs(size(p) - size(cur.p)) > 0.5) return size(p) < size(cur.p);
+      return cost < cur.cost;
+    };
+    const sane = (p) => p.item !== null && p.toPay !== null && p.item > 0 && p.toPay > 0 && p.item <= p.toPay + p.off + 1 &&
+      p.delivery <= p.toPay && p.fees <= p.toPay && p.off <= p.item;
+    const consider = (p, cost) => { if (sane(p) && better(best, p, cost)) best = { p, cost }; };
+    const considerSolved = (p, cost) => { if (sane(p) && better(solvedBest, p, cost)) solvedBest = { p, cost }; };
+    const combos = opts.reduce((acc, o) => acc.flatMap(a => o.map(x => a.concat([x]))), [[]]);
+    for (const combo of combos) {
+      const vals = combo.map(x => x.v), cost = combo.reduce((c, x) => c + x.cost, 0);
+      const p = totalOf(vals);
+      if (Math.abs(gapOf(p)) < 1) { consider(p, cost); continue; }
+      // One line unreadable: solve it from the others, but only if its OCR digits appear in the solved amount.
+      parts.forEach((e, j) => {
+        if (e.kind === "toPay") return;
+        const rest = vals.slice(); rest[j] = 0;
+        const q = totalOf(rest), need = e.kind === "off" ? -gapOf(q) : gapOf(q);
+        if (need <= 0) return;
+        const digits = e.raw.split(".")[0].replace(/\D/g, ""), solved = String(Math.round(need));
+        if (!digits || !subseq(digits, solved)) return;
+        rest[j] = Math.round(need); considerSolved(totalOf(rest), cost);
+      });
     }
-    return parseBillText(text);
+    const pick = best || solvedBest;
+    return pick ? pick.p : sumEntries(entries);
   }
   async function fillFromImage(card, file) {
     const id = card.dataset.id;
@@ -692,9 +719,10 @@ textarea { width: 100%; min-height: 96px; font: 15px/1.4 var(--font); color: var
     try {
       const T = await loadTesseract();
       const { data } = await T.recognize(file, "eng", { logger: m => { if (m.status === "recognizing text") status(`Reading the bill… ${Math.round(m.progress * 100)}%`); } });
-      const p = parseOcrText(data.text || "");
-      if (!applyBill(id, p)) throw new Error("nothing");
-      status("Filled from your screenshot. Check the numbers before comparing.");
+      const r = applyBill(id, parseOcrText(data.text || ""));
+      if (!r) throw new Error("nothing");
+      status(r === "full" ? "Filled from your screenshot. Check the numbers before comparing."
+        : "Read the total from your screenshot, but not the breakdown. Check it, or crop to the bill lines and try again.", r !== "full");
     } catch (e) {
       status(e && e.message === "load" ? "Couldn’t load the screenshot reader. Check your connection, or paste the bill text."
         : "Couldn’t find a bill in that image. Crop to the bill summary and try again, or paste the text.", true);
@@ -707,39 +735,51 @@ textarea { width: 100%; min-height: 96px; font: 15px/1.4 var(--font); color: var
   }
 
   // ---------- Bill filling ----------
+  // Returns "full" (breakdown filled), "total" (only the final amount could be trusted) or false.
   function applyBill(id, b) {
     const num = (v) => { const n = parseFloat(String(v ?? "").replace(/[^\d.]/g, "")); return isFinite(n) ? n : null; };
     let item = num(b.item), delivery = num(b.delivery), fees = num(b.fees), off = num(b.off), toPay = num(b.toPay), eta = num(b.eta);
-    if (item === null && toPay !== null) { item = toPay; delivery = fees = off = null; }
+    let kind = "full";
+    if (item === null && toPay !== null) { item = toPay; delivery = fees = off = null; kind = "total"; }
     if (item === null) return false;
-    if (toPay !== null) {
+    if (toPay !== null && kind === "full") {
       const gap = toPay - (item + (delivery || 0) + (fees || 0) - (off || 0));
-      if (Math.abs(gap) >= 1) { const f = (fees || 0) + gap; if (f >= 0) fees = Math.round(f * 100) / 100; else off = (off || 0) - gap; }
+      if (Math.abs(gap) > Math.max(2, toPay * 0.03)) { item = toPay; delivery = fees = off = null; kind = "total"; }
+      else if (Math.abs(gap) >= 0.01) { const f = (fees || 0) + gap; if (f >= 0) fees = Math.round(f * 100) / 100; }
     }
     const p = state.prices[id] = {};
     [["item", item], ["delivery", delivery], ["fees", fees], ["off", off], ["eta", eta]].forEach(([k, v]) => p[k] = v === null ? "" : v);
     state.example = false; renderBills(); renderResult(); save();
-    return true;
+    return kind;
   }
-  function parseBillText(text) {
-    const out = { item: null, delivery: 0, fees: 0, off: 0, toPay: null, eta: null };
+  // Reads "Label  ₹123.45" lines (label and amount may be on separate lines) into typed entries.
+  function billEntries(text) {
+    const out = [];
     let pending = "";
-    const amtRe = /(-|−|–)?\s*(?:₹|rs\.?|inr)?\s*(-|−)?\s*([\d,]+(?:\.\d+)?)\s*$/i;
+    const amtRe = /(-|−|–)?\s*(₹|rs\.?|inr)?\s*(-|−)?\s*([\d,]+(?:\.\d+)?)\s*$/i;
     for (const line of text.split(/\n+/).map(s => s.trim()).filter(Boolean)) {
       const m = line.match(amtRe);
       const label = (m ? line.slice(0, m.index) : line).replace(/[:₹]/g, "").trim();
       if (!m || (!label && !pending)) { if (!m) pending = line; continue; }
       const lab = (label || pending).toLowerCase(); pending = "";
-      const neg = !!(m[1] || m[2]), v = parseFloat(m[3].replace(/,/g, ""));
-      if (/min/.test(lab) && /deliver|arriv|eta/.test(lab) && v < 180) { out.eta = v; continue; }
-      if (/to pay|grand total|total payable|amount payable|bill total|order total|net payable/.test(lab)) out.toPay = v;
-      else if (/item total|subtotal|sub total|items total|item price/.test(lab)) out.item = v;
-      else if (/discount|coupon|offer|saving|promo|cashback|off\b/.test(lab) || neg) out.off += v;
-      else if (/deliver|distance|surge|rain|late night/.test(lab)) out.delivery += v;
-      else if (/platform|packag|gst|tax|restaurant charge|handling|service|convenience|fee|charge/.test(lab)) out.fees += v;
+      const neg = !!(m[1] || m[3]), raw = m[4], v = parseFloat(raw.replace(/,/g, "")), hasRupee = !!m[2];
+      let kind = null;
+      if (/min/.test(lab) && /deliver|arriv|eta/.test(lab) && v < 180) kind = "eta";
+      else if (/to\s*pay|grand total|total payable|amount payable|bill total|order total|net payable/.test(lab)) kind = "toPay";
+      else if (/item\s*total|subtotal|sub total|items total|item price/.test(lab)) kind = "item";
+      else if (/discount|coupon|offer|saving|promo|cashback|off\b/.test(lab) || neg) kind = "off";
+      else if (/deliver|distance|surge|rain|late night/.test(lab)) kind = "delivery";
+      else if (/platform|packag|gst|tax|restaurant charge|handling|service|convenience|fee|charge/.test(lab)) kind = "fees";
+      if (kind) out.push({ kind, v, raw, hasRupee });
     }
     return out;
   }
+  function sumEntries(entries) {
+    const out = { item: null, delivery: 0, fees: 0, off: 0, toPay: null, eta: null };
+    for (const e of entries) { if (e.kind === "item" || e.kind === "toPay" || e.kind === "eta") out[e.kind] = e.v; else out[e.kind] += e.v; }
+    return out;
+  }
+  function parseBillText(text) { return sumEntries(billEntries(text)); }
 
   // ---------- Events: comparison ----------
   $("city").addEventListener("change", e => { state.city = e.target.value; renderAll(); if (pop.scope === "city") { pop.data = null; renderPopular(); loadPopular(); } });
@@ -780,9 +820,10 @@ textarea { width: 100%; min-height: 96px; font: 15px/1.4 var(--font); color: var
     }
     if (e.target.closest("[data-parse]")) {
       const text = card.querySelector("textarea").value;
-      const ok = text.trim() && applyBill(id, parseBillText(text));
+      const r = text.trim() && applyBill(id, parseBillText(text));
       const st = document.querySelector(`.bill[data-id="${CSS.escape(id)}"] [data-status]`);
-      if (st) { st.className = ok ? "status" : "status err"; st.textContent = ok ? "Filled from the pasted bill. Check the numbers." : "Couldn’t find an item total or “To Pay” line in that text."; }
+      if (st) { st.className = r === "full" ? "status" : "status err";
+        st.textContent = r === "full" ? "Filled from the pasted bill. Check the numbers." : r === "total" ? "The lines didn’t add up to the “To Pay” amount, so only the total was used." : "Couldn’t find an item total or “To Pay” line in that text."; }
     }
   });
   $("bills").addEventListener("change", e => {
