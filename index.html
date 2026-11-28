@@ -1144,7 +1144,7 @@ button, .btn { min-height: 44px; }
   async function loadDiscover() {
     if (!sb) return renderDiscover();
     const a = discArgs();
-    if (discScope() === "area" && !a.p_area) { renderDiscover(); return; }
+    if ((discScope() === "area" && !a.p_area) || (discScope() !== "all" && !hasCity())) { renderDiscover(); return; }
     const [st, rv] = await Promise.all([
       sb.rpc("popular_stats", { p_city: a.p_city, p_days: 30, p_area: a.p_area }),
       sb.rpc("recent_reviews", { p_city: a.p_city, p_area: a.p_area, p_limit: 8 })
@@ -1174,12 +1174,13 @@ button, .btn { min-height: 44px; }
     const s = discScope(), area = areaLabel();
     document.querySelectorAll("[data-scope]").forEach(b => b.setAttribute("aria-pressed", b.dataset.scope === s));
     $("scopeArea").textContent = area ? (area.length > 14 ? "Near me" : area) : "Near me";
-    $("scopeCity").textContent = cityName() === "your city" ? "City" : cityName();
+    $("scopeCity").textContent = hasCity() ? cityName() : "City";
     const place = s === "area" ? "near you" : s === "city" ? "in " + cityName() : "on Nom Nom";
     $("eatTitle").textContent = s === "all" ? "What people are eating" : `People ${place} are eating`;
     const note = $("scopeNote");
     note.hidden = false;
-    note.textContent = s === "area" ? (!area ? "Add your area or PIN on the Compare tab to see what’s popular near you." : `Orders logged from ${area} in the last 30 days. To protect privacy, a dish or restaurant appears here only once 2 different people have logged it.`)
+    note.textContent = s !== "all" && !hasCity() ? `Choose your city on the Compare tab to see what’s popular ${s === "area" ? "near you" : "there"}.`
+      : s === "area" ? (!area ? "Add your area or PIN on the Compare tab to see what’s popular near you." : `Orders logged from ${area} in the last 30 days. To protect privacy, a dish or restaurant appears here only once 2 different people have logged it.`)
       : s === "city" ? `Orders logged in ${cityName()} in the last 30 days. Everything logged is counted; nothing is estimated.` : "Orders logged everywhere in the last 30 days. Everything logged is counted; nothing is estimated.";
     if (!configured) {
       const msg = `<p class="empty-note">Live stats appear once accounts are set up on this site.</p>`;
@@ -1352,7 +1353,7 @@ button, .btn { min-height: 44px; }
   async function loadValue() {
     if (!sb) return renderValue();
     const a = discArgs();
-    if (discScope() === "area" && !a.p_area) { valueData = null; return renderValue(); }
+    if ((discScope() === "area" && !a.p_area) || (discScope() !== "all" && !hasCity())) { valueData = null; return renderValue(); }
     const { data, error } = await sb.rpc("value_stats", { p_city: a.p_city, p_area: a.p_area, p_days: 30, p_min_users: DEAL.minUsers });
     valueData = error ? { error: true } : data; renderValue();
   }
