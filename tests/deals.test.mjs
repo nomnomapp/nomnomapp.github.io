@@ -1,4 +1,4 @@
-// Recommendation engine tests: loads schema.sql and migrations/002_find_a_deal.sql into an in-memory Postgres (PGlite)
+// Ranking-engine baseline (migration 002 behaviour; the privacy floor and later changes are tested in privacy.test.mjs): loads schema.sql and migrations/002_find_a_deal.sql into an in-memory Postgres (PGlite)
 // and checks the ten cases from the Find a Deal brief, plus quantity, Discover value stats and privacy. Run: npm test
 import { PGlite } from "@electric-sql/pglite";
 import fs from "fs";

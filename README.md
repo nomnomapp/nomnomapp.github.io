@@ -17,34 +17,68 @@ Live site: https://indranil-sscu.github.io/nom-nom/
 - **Membership estimates:** if a Swiggy One or Zomato Gold member might come out cheapest, the page shows an *illustrative estimate* that states its assumption (the whole delivery fee waived) and is never part of the ranking. Bills are always taken exactly as the app shows them.
 - **Reading bills:** from a screenshot (Tesseract OCR, run on your device; the image is never uploaded) or pasted text. Everything read goes to a review step where each value can be corrected; lines not found are marked, not set to zero.
 - **Platform links say where they go:** "Search dish on Swiggy", "Search dish on Zomato", "Open magicpin", "App only — no website", "Find restaurant online".
-- **Find a deal:** "What is the cheapest restaurant to order this dish from in my area, and through which app?" Answered from the final prices people actually paid (see below).
-- **Discover:** what people near you, in your city or everywhere have ordered and rated, with the number of contributions behind each figure. A separate *Cheapest, not most popular* section ranks by price: the cheapest restaurant for popular dishes, which apps come out cheapest, best-value restaurants, and restaurants that are consistently at or below the typical price. Area lists need at least 2 different people. Reviews are anonymous and filtered for abuse and personal details in the database.
+- **Find a deal:** "What is the cheapest restaurant to order this dish from in my area, and through which app?" Answered from the final checkout prices people near you reported (see below).
+- **Discover:** what people near you, in your city or everywhere have ordered and rated, with the number of contributions behind each figure. A separate *Cheapest, not most popular* section ranks by price: the cheapest restaurant for popular dishes, which apps come out cheapest, best-value restaurants, and restaurants that are consistently at or below the typical price. Every list needs at least 3 different people, for a city or an area (see *Privacy rules* below). Reviews are anonymous and filtered for abuse and personal details in the database.
 - **Monthly spending:** the History tab totals what you paid each month, from orders saved with *I ordered this* or added with *Log an order* (app, amount, date up to a year back, optional dish and restaurant). It shows this month's total, order count, average order, the change from last month, the last six months and this month by app. An optional monthly budget (kept in this browser) shows what's left or how far over you are.
-- **Nothing prefilled:** city, PIN and dish start empty. Your city and PIN stay in your browser only; they're never stored on your profile.
+- **Nothing prefilled:** city, PIN and dish start empty. Your city and PIN aren't saved to your profile; when you save a comparison, its city and area or PIN are saved with it (and used in anonymous local statistics if you're signed in).
 - **History and accounts:** save comparisons and orders in the browser, or sign in with Google or an email link to keep them on every device.
 
 ## How Find a deal works
 
 All of it runs in the database (`find_deals()` in `migrations/002_find_a_deal.sql`); browsers only ever receive aggregates.
 
-1. **Comparable reports only.** Saved comparisons with the same dish, menu item and quantity, in the same city (and PIN or locality, if given), within the chosen period (24 hours, 7 days, 30 days or all time). Matching ignores case and extra spaces. Different menu items (half plate, full plate, family pack…) are never merged; when a search finds nothing, other menu items with reports are offered separately.
+1. **Comparable reports only.** Saved comparisons with the same dish, menu item and quantity, in the same city (and PIN or locality, if given), within the chosen time period (last 24 hours, 7 days, 30 days or all time). Matching ignores capitalisation, extra spaces, Unicode form and trailing punctuation (`norm_name()` in the database); spelling still matters, which is why the Dish, Menu item and Restaurant fields suggest names already reported in the city. Different menu items (half plate, full plate, family pack…) are never merged; when a search finds nothing, other menu items with reports are offered separately. Comparisons flagged *A coupon or offer was applied* are left out.
 2. **Per-app prices** are read from each comparison's `totals` JSONB with `jsonb_each_text`. Missing, non-numeric, zero or absurd values are ignored. Comparisons without a restaurant name can't be attributed and are skipped.
 3. **One voice per person.** Each contributor's reports for a restaurant on an app are reduced to their own median first, so saving the same order ten times counts once.
-4. **Per restaurant and app:** median across contributors (the ranking figure), lowest and highest single report, number of reports, number of people, latest report.
+4. **Per restaurant and app:** median across contributors (the ranking figure), number of reports, number of people, and how recent the latest report is (*today*, *this week*, *this month*, *earlier*). The lowest and highest single report are returned only with 5 or more people.
 5. **Each restaurant's cheapest app** is chosen, and restaurants are ranked by that price. Evidence breaks ties; equal medians are shown as a tie.
-6. **Confidence:** *Strong* (default: 3+ people, 5+ reports, latest within 7 days), *Limited* (2+ people), *Insufficient* (fewer). Insufficient results are listed only as "early reports", never as the best deal. Thresholds can be changed in `config.js`: `deals: { minUsers, strongUsers, strongObs, freshDays }`.
-7. **Freshness:** every figure shows when it was last reported; anything older than the freshness window is labelled historical.
-8. **Memberships:** each comparison now records the memberships the contributor had when saving (`members`). Searches can use non-member prices, prices with your memberships, or both side by side. Member and non-member prices are never pooled; comparisons saved before this was recorded are left out for Swiggy and Zomato rather than guessed.
-9. **Privacy:** area-level results need at least 2 different people. Contributor ids and individual rows never leave the database; the internal row function can't be called from the API.
+6. **Confidence:** *Strong* (5+ people, 5+ reports, latest within 7 days) or *Limited* (3 to 4 people, or fewer reports, or older ones). Anything with fewer than 3 people is never returned. The numbers live in `thresholds.js`.
+7. **Freshness:** every figure shows a coarse recency; anything older than the freshness window (a week) is labelled historical.
+8. **Memberships:** each comparison now records the memberships the contributor had when saving (`members`). Searches can use non-member prices, prices with your memberships, or both side by side. Member and non-member prices are never pooled; older Swiggy and Zomato reports without membership info aren't used rather than guessed.
+9. **Privacy:** see *Privacy rules* below. Contributor ids and individual rows never leave the database; the internal row function can't be called from the API.
 
 Only comparisons saved by signed-in users count. Guest history stays on its device.
+
+## Privacy rules
+
+One set of numbers, kept in [`thresholds.js`](thresholds.js) for the web side and enforced independently in the database (`privacy_min_people()`, `privacy_range_min_people()`, `review_report_threshold()` in migrations 004 and 005). `tests/privacy.test.mjs` fails if the two drift apart. The pages' wording (methodology list, footer, privacy and terms pages) is filled from `thresholds.js`.
+
+- Every public figure, for a whole city or for an area, needs at least **3 different people**.
+- The lowest and highest single report are shown only with at least **5 people**.
+- Recency is a coarse label (*today*, *this week*, *this month*, *earlier*), never a timestamp. Reviews get the same.
+- Entries flagged *A coupon or offer was applied* never reach public figures.
+- A review is **hidden** (`review_status = 'pending_review'`) once **3 different signed-in people** report it; authors can't report their own, and one account counts once. It stays hidden, even if edited, until you restore it (see *Moderating reviews*).
+- The browser can't loosen any of this: thresholds sent by the page can only be raised.
+- Row level security limits every signed-in person to their own rows, and the anon role has no direct table access at all. Public figures come only from the functions `popular_stats`, `value_stats`, `find_deals`, `recent_reviews` and `name_suggestions`.
+
+## Moderating reviews
+
+Run these in the Supabase SQL Editor (the API roles can't call them):
+
+```sql
+select * from public.pending_reviews();                       -- hidden reviews, with their report counts
+select public.restore_review('PASTE-THE-ID-HERE');            -- put one back (it must still pass the abuse filter)
+delete from public.comparisons where id = 'PASTE-THE-ID-HERE'; -- or remove the entry for good
+```
+
+Restoring resets the count: it takes 3 new reports from different accounts to hide it again.
+
+## Deleting accounts
+
+The profile page has **Delete my account**. It calls the edge function in `supabase/functions/delete-account/` (checks the caller's own sign-in token, then deletes that auth user; every row of theirs goes with it through `on delete cascade`). Deploy it once:
+
+```bash
+supabase functions deploy delete-account
+```
+
+Until it's deployed the button shows a message pointing people to the contact email, which is the fallback route.
 
 ## Setting up accounts (Supabase)
 
 Sign-in and saved history use a free [Supabase](https://supabase.com) project. Until `config.js` is filled in, the site runs in guest mode.
 
 1. Create a free project at supabase.com.
-2. Open **SQL Editor**, paste the contents of [`schema.sql`](schema.sql) and run it (existing projects: run [`migrations/002_find_a_deal.sql`](migrations/002_find_a_deal.sql), then [`migrations/003_spending.sql`](migrations/003_spending.sql)). This creates the `profiles` and `comparisons` tables with row level security, so each person can only see their own data, plus the `popular_stats` function that serves the anonymous rankings. It's safe to run again after updates.
+2. Open **SQL Editor**, paste the contents of [`schema.sql`](schema.sql) and run it, then run the migrations in order: [`002_find_a_deal.sql`](migrations/002_find_a_deal.sql), [`003_spending.sql`](migrations/003_spending.sql), [`004_privacy_hardening.sql`](migrations/004_privacy_hardening.sql), [`005_review_moderation.sql`](migrations/005_review_moderation.sql). (Existing projects: run only the ones you haven't.) This creates the `profiles` and `comparisons` tables with row level security, so each person can only see their own data, plus the functions that serve the anonymous statistics. Everything is safe to run again. Run 004 before publishing the matching site update: the site saves a new `coupon_applied` column and reads the new response shapes.
 3. In **Authentication → URL Configuration**, set **Site URL** to `https://indranil-sscu.github.io/nom-nom/` and add the same URL under **Redirect URLs**.
 4. Google sign-in (recommended, so anyone can sign in): see *Turning on Google sign-in* below. The page shows the Google button by itself once the provider is on.
 5. In **Project Settings → API**, copy the **Project URL** and the **anon public** key into `config.js`, then commit and push.
@@ -70,15 +104,22 @@ Keep the client secret in Supabase only, never in this repo.
 ## Files
 
 - `index.html`: the whole app (comparison, sign-in and profile screens)
+- `privacy.html`, `terms.html`: the privacy page and the terms
 - `config.js`: Supabase project URL and anon key
+- `thresholds.js`: the privacy numbers (see *Privacy rules*)
+- `fonts/`, `vendor/supabase.min.js`: self-hosted fonts and the Supabase client, so the page makes no request to a font or script CDN (the optional screenshot reader still loads Tesseract.js from jsDelivr when you use it)
+- `favicon.svg`, `og-image.png`: tab icon and social preview
+- `supabase/functions/delete-account/`: the account-deletion edge function
 - `schema.sql`: full database setup (tables, access rules, moderation, stats, Find a deal)
 - `migrations/002_find_a_deal.sql`: the Find a deal update on its own, safe to run more than once
 - `migrations/003_spending.sql`: guards order dates for *Log an order* and removes home city and PIN from profiles
-- `tests/`: `npm install && npm test` runs the bill-calculation, recommendation and spending tests (the full schema loaded into an in-memory Postgres via PGlite). The site itself has no dependencies.
+- `migrations/004_privacy_hardening.sql`: the privacy floor, coarse recency, coupon exclusion, name matching, suggestions, and closes direct anon access
+- `migrations/005_review_moderation.sql`: three-report hiding, `pending_review`, and the operator's restore tools
+- `tests/`: `npm install && npm test` runs the bill-calculation, ranking (migration 002 baseline), spending, and privacy and moderation tests (the schema and every migration loaded into an in-memory Postgres via PGlite). The site itself has no dependencies.
 
 ## Why prices aren't fetched automatically
 
-Delivery apps have no public price APIs and price by exact address and account, so the page relies on what you see in each app at checkout.
+Delivery apps don't offer a public price feed and price by exact address and account, so the page relies on what you see in each app at checkout.
 
 ## Data and compatibility
 
@@ -92,4 +133,4 @@ The accent `#D94E28` is used for rules and bars (3.9:1 on the paper background).
 
 ## Hosting
 
-Static files only (`index.html`, `config.js`), so it runs on GitHub Pages. Supabase is optional; without `config.js` values the site works in guest mode.
+Static files only, so it runs on GitHub Pages. Supabase is optional; without `config.js` values the site works in guest mode.

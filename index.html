@@ -3,11 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Nom Nom</title>
-<meta name="description" content="Compare food delivery prices across Swiggy, Zomato, magicpin and more, and see what people near you are eating.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<title>Nom Nom – Compare Swiggy, Zomato and magicpin delivery prices</title>
+<meta name="description" content="Compare the final checkout price of the same order on Swiggy, Zomato, magicpin, Zepto Café, Ownly and Swish (by city), or any app you add, and see what people near you are eating.">
+<link rel="canonical" href="https://indranil-sscu.github.io/nom-nom/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Nom Nom">
+<meta property="og:title" content="Nom Nom – Compare Swiggy, Zomato and magicpin delivery prices">
+<meta property="og:description" content="Type the final checkout price from each delivery app and see which is cheapest. Find deals reported by people near you.">
+<meta property="og:url" content="https://indranil-sscu.github.io/nom-nom/">
+<meta property="og:image" content="https://indranil-sscu.github.io/nom-nom/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Nom Nom: compare food delivery prices">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Nom Nom – Compare Swiggy, Zomato and magicpin delivery prices">
+<meta name="twitter:description" content="Type the final checkout price from each delivery app and see which is cheapest. Find deals reported by people near you.">
+<meta name="twitter:image" content="https://indranil-sscu.github.io/nom-nom/og-image.png">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 /* Technical editorial: paper ground, hairline rules, serif headlines, mono figures, one accent.
    Layout: a ledger. Mobile is one column; from 900px each tab becomes an asymmetric 7/5 split. */
@@ -40,7 +53,7 @@ a { color: inherit; }
 .status.err, .msg.err { color: var(--accent); }
 .num, .amt, .tot, .rank, .ct, input[inputmode="decimal"] { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 h1, h2, .serif { font-family: var(--serif); font-weight: 400; letter-spacing: -.02em; margin: 0; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
 
 /* Masthead */
 .mast { display: grid; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--ink); }
@@ -68,7 +81,9 @@ h1, h2, .serif { font-family: var(--serif); font-weight: 400; letter-spacing: -.
   .disc .a-scope { grid-area: scope; } .disc .a-eat { grid-area: eat; } .disc .a-figs { grid-area: figs; } .disc .a-rev { grid-area: rev; }
   .hist-split { grid-template-columns: 4fr 8fr; }
 }
-section, .block { display: grid; gap: 14px; align-content: start; }
+section, .block { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
+.split > * { min-width: 0; }
+.acc-body, .filler, .order-panel, .deal-best, .dopts, .dres-block, .intro, .estimate, .review, .winner, .auth, .auth .group, .empty-cta, .a-scope { grid-template-columns: minmax(0, 1fr); }
 .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--ink); }
 .head h2 { font-size: 30px; line-height: 1; }
 .foot { text-transform: none; letter-spacing: 0; font: 400 13px/1.5 var(--sans); max-width: 60ch; }
@@ -81,9 +96,9 @@ section, .block { display: grid; gap: 14px; align-content: start; }
 .row input, .row select { flex: 1; min-width: 0; font: 400 15px var(--sans); color: var(--ink); background: transparent; border: 0; text-align: right; padding: 10px 0; outline: none; border-radius: 0; }
 .row input[inputmode="decimal"] { font: 400 14px var(--mono); }
 .row select { appearance: none; -webkit-appearance: none; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
-.row input::placeholder { color: var(--ink-2); opacity: .6; }
+.row input::placeholder { color: var(--ink-2); opacity: 1; }
 .row input:focus::placeholder { color: transparent; }
-.row:focus-within { box-shadow: inset 2px 0 0 var(--accent); }
+.row:focus-within { box-shadow: inset 3px 0 0 var(--accent-ink); outline: 2px solid var(--accent-ink); outline-offset: -2px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; }
 .two .row + .row { border-top: 0; border-left: 1px solid var(--line); }
 @media (max-width: 480px) { .two { grid-template-columns: 1fr; } .two .row + .row { border-left: 0; border-top: 1px solid var(--line); } .brand { font-size: 44px; } }
@@ -149,14 +164,14 @@ button:disabled { opacity: .35; cursor: default; }
 .filler { padding: 12px 16px 6px; display: grid; gap: 8px; }
 .btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 textarea { width: 100%; min-height: 84px; font: 400 14px/1.5 var(--sans); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 2px; padding: 10px 12px; resize: vertical; }
-textarea:focus { border-color: var(--ink); outline: none; }
+textarea:focus-visible { border-color: var(--ink); outline: 2px solid var(--accent-ink); outline-offset: 2px; }
 details.more > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 16px; font: 500 14px var(--sans); }
 details.more > summary::-webkit-details-marker { display: none; }
 details.more > summary .chev { margin-left: auto; }
 details.more[open] > summary .chev { transform: rotate(90deg); }
 .add { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 14px 16px; }
 .field { font: 400 15px var(--sans); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 2px; padding: 8px 12px; min-width: 0; min-height: 42px; width: 100%; }
-.field:focus { border-color: var(--ink); outline: none; }
+.field:focus-visible { border-color: var(--ink); outline: 2px solid var(--accent-ink); outline-offset: 2px; }
 .toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 0 16px; cursor: pointer; font-size: 14px; }
 .toggle input { appearance: none; -webkit-appearance: none; width: 18px; height: 18px; border: 1px solid var(--ink); border-radius: 2px; margin: 0; flex: none; cursor: pointer; display: grid; place-items: center; background: var(--surface); }
 .toggle input:checked { background: var(--accent); border-color: var(--accent); }
@@ -164,7 +179,7 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
 
 /* Stars */
 .stars { display: inline-flex; vertical-align: middle; }
-.stars button { border: 0; background: transparent; padding: 0; min-height: 32px; min-width: 28px; font-size: 20px; line-height: 1; color: var(--line); }
+.stars button { border: 0; background: transparent; padding: 0; min-height: 32px; min-width: 28px; font-size: 20px; line-height: 1; color: var(--ink-2); }
 .stars button[aria-checked="true"] { color: var(--accent); }
 .stars.small button { font-size: 15px; min-width: 22px; min-height: 26px; }
 .rated { color: var(--accent); font-family: var(--mono); }
@@ -235,7 +250,7 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
 .who div { min-width: 0; }
 .who b { display: block; font: 400 26px/1.1 var(--serif); }
 .who div span { color: var(--ink-2); font: 400 12px var(--mono); overflow-wrap: anywhere; }
-.toast { position: fixed; left: 20px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); font: 500 13px/1.4 var(--sans); padding: 12px 16px; border-radius: 2px; z-index: 20; max-width: calc(100% - 40px); }
+.toast { position: fixed; left: max(20px, env(safe-area-inset-left, 0px)); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); font: 500 13px/1.4 var(--sans); padding: 12px 16px; border-radius: 2px; z-index: 20; max-width: calc(100% - 40px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
 @media (prefers-reduced-motion: reduce) { .fillbar, .chev { transition: none; } }
 
 /* --- Accessibility: accent text uses the darker step; form fields get visible edges --- */
@@ -303,6 +318,16 @@ button, .btn { min-height: 44px; }
 .empty-cta p { margin: 0; color: var(--ink-2); font-size: 14px; max-width: 48ch; }
 .empty-cta button { width: fit-content; }
 
+/* --- Discover controls and bill rules --- */
+.ctl { display: grid; gap: 6px; }
+.ctl .seg { margin: 0; }
+.a-scope.block { gap: 16px; }
+.bill-rule { display: grid; gap: 6px; }
+.bill-rule p { margin: 0; }
+.static-note { font: 500 11px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
+.who { flex-wrap: wrap; }
+@media (max-width: 480px) { .seg button { padding: 0 10px; } .head { flex-wrap: wrap; } }
+
 /* --- Find a deal --- */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .dopts { display: grid; gap: 8px; padding: 14px 16px; }
@@ -325,7 +350,6 @@ button, .btn { min-height: 44px; }
 .conf { display: inline-flex; gap: 6px; align-items: center; font: 500 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .08em; padding: 5px 7px; border: 1px solid var(--ink); border-radius: 2px; width: fit-content; }
 .conf.strong { border-color: var(--accent-ink); color: var(--accent-ink); }
 .conf.limited { border-style: solid; }
-.conf.insufficient { border-style: dashed; color: var(--ink-2); border-color: var(--ink-2); }
 .stale { font: 500 11px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink); border-left: 2px solid var(--accent); padding-left: 8px; }
 .applist { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .applist li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
@@ -355,12 +379,18 @@ button, .btn { min-height: 44px; }
 .vlist .none { grid-template-columns: 1fr; color: var(--ink-2); font-size: 13px; }
 </style>
 <script src="config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="thresholds.js"></script>
+<script src="vendor/supabase.min.js"></script>
 </head>
 <body>
 <div class="page">
   <header class="mast">
-    <div class="mast-top" id="topbar"></div>
+    <div class="mast-top" id="topbar">
+      <a class="brand" href="#">Nom <em>Nom</em></a>
+      <a class="btn" id="signInLink" href="#login" hidden>Sign in</a>
+      <a id="profileLink" href="#profile" aria-label="Your profile" hidden style="text-decoration:none"><span class="avatar" id="avatar" aria-hidden="true">?</span></a>
+      <a class="btn" id="backLink" href="#" hidden>Back to Nom Nom</a>
+    </div>
     <div class="mast-row">
       <p class="meta" id="mastMeta">Delivery price ledger</p>
       <div class="tabs" role="tablist" aria-label="Sections" id="tabs">
@@ -394,11 +424,15 @@ button, .btn { min-height: 44px; }
       <div class="head"><h2>Profile</h2><span class="label">Account</span></div>
       <div class="group who" id="whoBox"></div>
       <div class="group">
-        <div class="row"><span style="flex:1;font-size:14px">Saved comparisons</span><span class="num" id="pfCount">0</span></div>
-        <div class="row"><button type="button" class="quiet danger" id="clearHistBtn" style="padding:0">Delete all my history and reviews</button></div>
+        <div class="row"><span style="flex:1;font-size:14px">Saved comparisons</span> <span class="num" id="pfCount">0</span></div>
+        <div class="row"><button type="button" class="quiet danger" id="clearHistBtn" style="padding:0" hidden>Delete all my history and reviews</button></div>
         <div class="row" id="clearConfirm" hidden style="flex-wrap:wrap;padding-block:10px"><span style="flex:1;font-size:14px">Delete everything you’ve saved? This can’t be undone.</span>
           <button type="button" id="clearNo">Cancel</button><button type="button" class="primary" id="clearYes">Delete</button></div>
-        <div class="row"><button type="button" class="quiet" id="signOutBtn" style="padding:0">Sign out</button></div>
+        <div class="row"><button type="button" class="quiet" id="signOutBtn" style="padding:0" hidden>Sign out</button></div>
+        <div class="row"><button type="button" class="quiet danger" id="deleteAccountBtn" style="padding:0" hidden>Delete my account</button></div>
+        <div class="row" id="deleteAccountConfirm" hidden style="flex-wrap:wrap;padding-block:10px"><span style="flex:1;font-size:14px">Delete your account and everything saved with it? This can’t be undone.</span>
+          <button type="button" id="deleteAccountNo">Cancel</button><button type="button" class="primary" id="deleteAccountYes">Delete my account</button></div>
+        <p class="msg err" id="deleteAccountMsg" role="status" hidden style="padding:10px 16px"></p>
       </div>
     </div>
     <section aria-labelledby="pf-cap">
@@ -409,7 +443,7 @@ button, .btn { min-height: 44px; }
         <label class="toggle" for="pfZomato"><span>I have Zomato Gold</span><input type="checkbox" id="pfZomato"></label>
         <div class="actions"><span class="tag" id="pfStatus"></span><button type="submit" class="primary">Save profile</button></div>
       </form>
-      <p class="foot">Your city and PIN are never saved to your profile. Enter them on Compare each time; they stay in this browser only.</p>
+      <p class="foot">Your city and PIN aren't saved to your profile. When you save a comparison, the city and area or PIN you entered are saved with it and, if you're signed in, used in anonymous local statistics.</p>
     </section>
   </div>
 
@@ -431,15 +465,42 @@ button, .btn { min-height: 44px; }
         <div class="group">
           <div class="two">
             <div class="row"><label for="city">City</label><select id="city"></select></div>
-            <div class="row"><label for="area">Area</label><input id="area" placeholder="PIN or locality" autocomplete="postal-code"></div>
+            <div class="row"><label for="area">Area or PIN</label><input id="area" placeholder="PIN or locality" autocomplete="postal-code"></div>
           </div>
           <div class="row" id="otherRow" hidden><label for="otherCity">City name</label><input id="otherCity" placeholder="e.g. Siliguri" autocomplete="address-level2"></div>
-          <div class="row sep"><label for="dish">Dish</label><input id="dish" placeholder="e.g. Chicken biryani" enterkeyhint="search"></div>
-          <div class="row"><label for="variant">Menu item</label><input id="variant" placeholder="e.g. Boneless, full plate" maxlength="60"></div>
+          <div class="row sep"><label for="dish">Dish</label><input id="dish" list="dl-dish" autocomplete="off" placeholder="e.g. Chicken biryani" enterkeyhint="search"></div>
+          <div class="row"><label for="variant">Menu item</label><input id="variant" list="dl-variant" autocomplete="off" placeholder="e.g. Boneless, full plate" maxlength="60"></div>
           <div class="row"><label for="qty">Quantity</label><input id="qty" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="1"></div>
-          <div class="row"><label for="rest">Restaurant</label><input id="rest" placeholder="Optional"></div>
+          <div class="row"><label for="rest">Restaurant</label><input id="rest" list="dl-rest" autocomplete="off" placeholder="Optional"></div>
+          <datalist id="dl-dish"></datalist><datalist id="dl-variant"></datalist><datalist id="dl-rest"></datalist>
         </div>
-        <p class="foot">Restaurants list several versions of one dish. Name the exact menu item so prices compare like for like, and the restaurant so your saved comparison helps others find a deal.</p>
+        <p class="foot">Restaurants list several versions of one dish. Name the exact menu item so prices compare like for like, and the restaurant so your saved comparison helps others find a deal. Suggestions come from names already reported in your city. Capitalisation and extra spaces don't matter; spelling does, so pick a suggestion where you can.</p>
+      </section>
+
+      <section class="a-bills" aria-labelledby="bill-cap">
+        <div class="head"><h2 id="bill-cap">Each app’s bill</h2><span class="label" id="billsLabel"></span></div>
+        <div class="group" id="bills"></div>
+        <div class="foot bill-rule" id="billRule">
+          <p>The final amount at checkout is enough. Add a breakdown, or read one from a screenshot, if you want to see where the difference comes from.</p>
+          <p><b>Include</b> delivery, platform and packaging fees, taxes and membership savings. <b>Leave out</b> tips, personal or first-order coupons, and bank or card offers.</p>
+        </div>
+        <div class="group">
+          <label class="toggle" for="couponApplied"><span>A coupon or offer was applied</span><input type="checkbox" id="couponApplied"></label>
+        </div>
+        <p class="foot">Optional. If a coupon or offer was part of these prices and you couldn't leave it out, tick the box: the comparison still works for you, but it isn't counted in public statistics.</p>
+        <div class="group">
+          <details class="more" id="appsMore">
+            <summary>Apps and memberships <span class="tag" id="appsSummary"></span><span class="chev" aria-hidden="true">›</span></summary>
+            <div class="chips sep" id="chips" role="group" aria-label="Apps to compare"></div>
+            <label class="toggle sep" for="perkSwiggy"><span>I have Swiggy One</span><input type="checkbox" id="perkSwiggy"></label>
+            <label class="toggle" for="perkZomato"><span>I have Zomato Gold</span><input type="checkbox" id="perkZomato"></label>
+            <form class="add sep" id="addForm">
+              <label for="newApp" class="sr-only">App name</label>
+              <input class="field" id="newApp" placeholder="Add an app, e.g. EatSure" maxlength="30">
+              <button type="submit" class="primary">Add another app</button>
+            </form>
+          </details>
+        </div>
       </section>
 
       <section class="a-result" aria-live="polite" aria-labelledby="res-cap">
@@ -470,44 +531,27 @@ button, .btn { min-height: 44px; }
         </div>
         <div class="banner" id="exampleBanner" hidden><span>Example prices. Replace them with what each app shows.</span><button type="button" id="clearEx">Clear</button></div>
       </section>
-
-      <section class="a-bills" aria-labelledby="bill-cap">
-        <div class="head"><h2 id="bill-cap">Each app’s bill</h2><span class="label" id="billsLabel"></span></div>
-        <div class="group" id="bills"></div>
-        <p class="foot">The final amount at checkout is enough. Add a breakdown, or read one from a screenshot, if you want to see where the difference comes from. Enter the bill exactly as the app shows it, membership savings included.</p>
-        <div class="group">
-          <details class="more" id="appsMore">
-            <summary>Apps and memberships <span class="tag" id="appsSummary"></span><span class="chev" aria-hidden="true">›</span></summary>
-            <div class="chips sep" id="chips" role="group" aria-label="Apps to compare"></div>
-            <label class="toggle sep" for="perkSwiggy"><span>I have Swiggy One</span><input type="checkbox" id="perkSwiggy"></label>
-            <label class="toggle" for="perkZomato"><span>I have Zomato Gold</span><input type="checkbox" id="perkZomato"></label>
-            <form class="add sep" id="addForm">
-              <input class="field" id="newApp" placeholder="Add an app, e.g. EatSure" aria-label="App name" maxlength="30">
-              <button type="submit" class="primary">Add</button>
-            </form>
-          </details>
-        </div>
-      </section>
     </div>
 
     <!-- Find a deal -->
     <div id="pane-deal" role="tabpanel" aria-labelledby="tab-deal" hidden class="split deal">
       <section class="a-dform" aria-labelledby="deal-h">
         <div class="head"><h2 id="deal-h">Find a deal</h2><span class="label">From community prices</span></div>
-        <p class="foot">Where should you order a dish, and through which app? Answered from the final prices people near you actually paid.</p>
+        <p class="foot">Where should you order a dish, and through which app? Answered from the final checkout prices people near you reported.</p>
         <form class="group" id="dealForm" novalidate>
-          <div class="row"><label for="dDish">Dish</label><input id="dDish" required maxlength="80" placeholder="e.g. Chicken biryani" enterkeyhint="search"></div>
-          <div class="row"><label for="dVariant">Menu item</label><input id="dVariant" maxlength="60" placeholder="e.g. Full plate (leave empty if none)"></div>
+          <div class="row"><label for="dDish">Dish</label><input id="dDish" list="dl-d-dish" autocomplete="off" required maxlength="80" placeholder="e.g. Chicken biryani" enterkeyhint="search"></div>
+          <div class="row"><label for="dVariant">Menu item</label><input id="dVariant" list="dl-d-variant" autocomplete="off" maxlength="60" placeholder="e.g. Full plate (leave empty if none)"></div>
+          <datalist id="dl-d-dish"></datalist><datalist id="dl-d-variant"></datalist>
           <div class="row"><label for="dQty">Quantity</label><input id="dQty" inputmode="numeric" maxlength="2" placeholder="1"></div>
           <div class="two sep">
             <div class="row"><label for="dCity">City</label><select id="dCity"></select></div>
-            <div class="row"><label for="dArea">PIN or area</label><input id="dArea" placeholder="Optional" autocomplete="postal-code"></div>
+            <div class="row"><label for="dArea">Area or PIN</label><input id="dArea" placeholder="Optional" autocomplete="postal-code"></div>
           </div>
           <div class="row" id="dOtherRow" hidden><label for="dOther">City name</label><input id="dOther" placeholder="e.g. Siliguri"></div>
           <div class="dopts sep">
-            <span class="lbl" id="dDaysLbl">Reported in the last</span>
+            <span class="lbl" id="dDaysLbl">Time period</span>
             <div class="seg" role="group" aria-labelledby="dDaysLbl" id="dDays">
-              <button type="button" data-days="1">24 hours</button><button type="button" data-days="7">7 days</button><button type="button" data-days="30">30 days</button><button type="button" data-days="0">All time</button>
+              <button type="button" data-days="1">Last 24 hours</button><button type="button" data-days="7">Last 7 days</button><button type="button" data-days="30">Last 30 days</button><button type="button" data-days="0">All time</button>
             </div>
             <span class="lbl" id="dMemLbl">Prices</span>
             <div class="seg" role="group" aria-labelledby="dMemLbl" id="dMem">
@@ -520,13 +564,13 @@ button, .btn { min-height: 44px; }
         <details class="method">
           <summary>How recommendations are worked out</summary>
           <ol>
-            <li>Only saved comparisons with the same dish, menu item and quantity count, from the same city (and area, if you give one), in the period you pick. Spelling case and spaces don’t matter; different menu items are never merged.</li>
+            <li>Only saved comparisons with the same dish, menu item and quantity count, from the same city (and area or PIN, if you give one), in the time period you pick. Capitalisation and extra spaces don’t matter; spelling does, so pick a suggestion where you can. Different menu items are never merged.</li>
             <li>Each person’s reports for a restaurant on an app are reduced to one price (their median), so one person saving many times counts once.</li>
-            <li>For every restaurant and app, the figure shown is the median across people, with the lowest and highest single report, the number of reports and people, and the latest date.</li>
+            <li>For every restaurant and app, the figure shown is the median across people, with the number of reports and people and when the latest report was made (“today”, “this week”, “this month” or “earlier”, never an exact date). The lowest and highest single report are shown only when at least <span data-pv="rangePeople">5</span> people reported.</li>
             <li>Each restaurant’s cheapest app is picked, and restaurants are ranked by that price.</li>
             <li id="dThresholds"></li>
-            <li>Membership prices are kept apart from non-member prices; reports saved before memberships were recorded are left out for Swiggy and Zomato.</li>
-            <li>Area searches only show prices reported by at least 2 different people, to protect privacy. Only signed-in contributions are shared; guest history stays on its device.</li>
+            <li>Membership prices are kept apart from non-member prices. Older Swiggy and Zomato reports without membership info aren’t used.</li>
+            <li>A price is shown only when at least <span data-pv="minPeople">3</span> different people reported it, for a whole city or for an area. Reports where a coupon or offer was applied are left out. Only signed-in contributions are shared; guest history stays on its device.</li>
           </ol>
         </details>
       </section>
@@ -539,15 +583,20 @@ button, .btn { min-height: 44px; }
     <!-- Discover -->
     <div id="pane-discover" role="tabpanel" aria-labelledby="tab-discover" hidden class="split disc">
       <div class="a-scope block">
-        <div class="seg" role="group" aria-label="Where">
-          <button type="button" data-scope="area" id="scopeArea">Near me</button>
-          <button type="button" data-scope="city" id="scopeCity">City</button>
-          <button type="button" data-scope="all">Everywhere</button>
-        </div>
+        <div class="ctl"><span class="lbl" id="scopeLbl">Where</span>
+          <div class="seg" role="group" aria-labelledby="scopeLbl">
+            <button type="button" data-scope="area" id="scopeArea">Near me</button>
+            <button type="button" data-scope="city" id="scopeCity">City</button>
+            <button type="button" data-scope="all">Everywhere</button>
+          </div></div>
+        <div class="ctl"><span class="lbl" id="periodLbl">Time period</span>
+          <div class="seg" role="group" aria-labelledby="periodLbl" id="discDays">
+            <button type="button" data-ddays="1">Last 24 hours</button><button type="button" data-ddays="7">Last 7 days</button><button type="button" data-ddays="30">Last 30 days</button><button type="button" data-ddays="0">All time</button>
+          </div></div>
         <p class="foot" id="scopeNote" hidden></p>
       </div>
       <section class="a-eat" aria-labelledby="eat-cap">
-        <div class="head"><h2 id="eatTitle">People near you are eating</h2><span class="label">30 days</span></div>
+        <div class="head"><h2 id="eatTitle">What people near you are eating</h2><span class="label" id="eatPeriod">Last 30 days</span></div>
         <ul class="list" id="dishList"></ul>
       </section>
       <aside class="a-figs block">
@@ -556,8 +605,8 @@ button, .btn { min-height: 44px; }
         <ul class="list small" id="restList"></ul>
       </aside>
       <section class="a-value" aria-labelledby="value-cap">
-        <div class="head"><h2 id="value-cap">Cheapest, not most popular</h2><span class="label">Non-member prices</span></div>
-        <p class="foot">Popular doesn’t mean cheap. These lists come from the final prices people reported, compared like for like (same dish, menu item and quantity).</p>
+        <div class="head"><h2 id="value-cap">Cheapest, not most popular</h2><span class="label">Prices shown: non-member only</span></div>
+        <p class="foot">Popular doesn’t mean cheap. These lists come from the final checkout prices people reported, compared like for like (same dish, menu item and quantity). They follow the time period above and use non-member prices only, so membership prices are never mixed in.</p>
         <div class="value-grid">
           <div><h3 class="subhead">Cheapest place for popular dishes</h3><ul class="vlist" id="vPopular"></ul></div>
           <div><h3 class="subhead">Apps that come out cheapest</h3><ul class="vlist" id="vApps"></ul></div>
@@ -568,7 +617,7 @@ button, .btn { min-height: 44px; }
       <section class="a-rev" aria-labelledby="rev-cap">
         <div class="head"><h2 id="rev-cap">Latest reviews</h2><span class="label" id="popFoot"></span></div>
         <ul class="reviews" id="reviewList"></ul>
-        <p class="foot">Reviews are anonymous. Abuse, slurs, threats and personal details are hidden automatically, and two reports hide a review.</p>
+        <p class="foot">Reviews are anonymous. Abuse, slurs, threats and personal details are hidden automatically, and a review is hidden once <span data-pv="reportsToHide">3</span> different signed-in people report it.</p>
       </section>
     </div>
 
@@ -591,6 +640,7 @@ button, .btn { min-height: 44px; }
           <div class="row"><label for="lgDate">Date</label><input id="lgDate" type="date" required></div>
           <div class="row sep"><label for="lgDish">Dish</label><input id="lgDish" maxlength="80" placeholder="Optional"></div>
           <div class="row"><label for="lgRest">Restaurant</label><input id="lgRest" maxlength="80" placeholder="Optional"></div>
+          <label class="toggle sep" for="lgCoupon"><span>A coupon or offer was applied</span><input type="checkbox" id="lgCoupon"></label>
           <div class="actions"><span class="tag" id="lgStatus" role="status"></span><button type="button" class="quiet" id="lgCancel">Cancel</button><button type="submit" class="primary" id="lgSave">Save order</button></div>
         </form>
       </section>
@@ -600,8 +650,9 @@ button, .btn { min-height: 44px; }
   </div>
 
   <footer class="colophon">
-    <p class="meta">Nom Nom — compiled from what you and others enter · <a href="privacy.html">Privacy</a></p>
-    <p class="foot">Delivery apps don’t publish prices, so every figure here comes from a bill someone entered. Stats are anonymous counts; area figures need at least two people.</p>
+    <p class="meta">Nom Nom — compiled from what you and others enter · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
+    <p class="foot">Delivery apps don’t offer a public price feed, so every figure here comes from a bill someone entered. Public statistics are counts and medians. A figure is shown only when at least <span data-pv="minPeople">3</span> different people contributed to it, for a city or an area. A lowest–highest range needs at least <span data-pv="rangePeople">5</span> people. Recency is shown as “today”, “this week”, “this month” or “earlier”, never an exact date.</p>
+    <p class="foot">Run by [YOUR NAME] · <a href="mailto:[YOUR EMAIL]" data-contact>[YOUR EMAIL]</a> · Not affiliated with Swiggy, Zomato or any delivery app.</p>
   </footer>
 </div>
 
@@ -641,23 +692,24 @@ button, .btn { min-height: 44px; }
   const STAR_WORDS = ["", "Bad", "Not great", "Okay", "Good", "Loved it"];
   const KEY = "cheapest-plate-v1", HKEY = "cheapest-plate-history", TKEY = "nomnom-tab";
   const $ = (id) => document.getElementById(id);
+  // Privacy thresholds live in thresholds.js (and, enforced, in the database). Every number on the page comes from there.
+  const PV = window.NOMNOM_PRIVACY;
+  document.querySelectorAll("[data-pv]").forEach(el => { if (PV[el.dataset.pv] != null) el.textContent = PV[el.dataset.pv]; });
+  // Same matching rule as the database's norm_name(): Unicode form, extra spaces, case and trailing punctuation are ignored.
+  const normName = (v) => String(v ?? "").normalize("NFKC").replace(/\s+/g, " ").replace(/[\s\p{P}\p{S}]+$/u, "").trim().toLowerCase();
+  const tidy = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+  const PERIOD = { 1: ["Last 24 hours", "in the last 24 hours"], 7: ["Last 7 days", "in the last 7 days"], 30: ["Last 30 days", "in the last 30 days"], 0: ["All time", "of all time"] };
   const money = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[ch]));
   const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   const lsDel = (k) => { try { localStorage.removeItem(k); } catch {} };
   function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2600); }
-  function ago(ts) {
-    const m = Math.round((Date.now() - ts) / 60000);
-    if (m < 1) return "just now"; if (m < 60) return m + " min ago";
-    const h = Math.round(m / 60); if (h < 24) return h + " h ago";
-    return new Date(ts).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-  }
 
   // ---------- Bills: one model, one calculation ----------
   // A price entry: { mode: "quick" | "detail", pay, item, delivery, platform, packaging, gst, off, eta, note, at, src }
   // Every amount is a number or "" (not entered). "" is never read as ₹0; a typed 0 is.
-  const PARTS = [["item", "Item subtotal"], ["delivery", "Delivery fee"], ["platform", "Platform fee"], ["packaging", "Packaging fee"], ["gst", "GST and other charges"], ["off", "Discounts and coupons"]];
+  const PARTS = [["item", "Item subtotal"], ["delivery", "Delivery fee"], ["platform", "Platform fee"], ["packaging", "Packaging fee"], ["gst", "GST and other charges"], ["off", "Discounts"]];
   const EXAMPLE = {
     swiggy:   { mode: "quick", pay: 359, eta: 34 },
     zomato:   { mode: "quick", pay: 323, eta: 38 },
@@ -728,7 +780,7 @@ button, .btn { min-height: 44px; }
   // ---------- State ----------
   let state = Object.assign({
     city: "", otherCity: "", area: "", dish: "", variant: "", qty: 1, rest: "",
-    enabled: {}, custom: [], perks: {}, prices: JSON.parse(JSON.stringify(EXAMPLE)), example: true
+    enabled: {}, custom: [], perks: {}, coupon: false, prices: JSON.parse(JSON.stringify(EXAMPLE)), example: true
   }, lsGet(KEY) || {});
   // v2: nothing is prefilled. Clear the city, PIN and sample dish that earlier versions filled in.
   if (!(state.v >= 2)) { state.city = ""; state.otherCity = ""; state.area = ""; if (state.dish === "Chicken biryani") state.dish = ""; if (state.deal) { delete state.deal.city; delete state.deal.area; delete state.deal.otherCity; } state.v = 2; }
@@ -761,6 +813,21 @@ button, .btn { min-height: 44px; }
   const appList = () => [...city().apps.map(id => ({ id, ...APPS[id] })), ...state.custom.map(n => ({ id: "c:" + n, name: n, custom: true }))];
   const isOn = (id) => state.enabled[state.city + ":" + id] !== false;
   const hasPerk = (a) => !!(a.perk && state.perks[a.perk]);
+  // Memberships have one source of truth, state.perks. The Compare and Profile checkboxes both read and write it.
+  const PERK_BOXES = { perkSwiggy: ["perkSwiggy", "pfSwiggy"], perkZomato: ["perkZomato", "pfZomato"] };
+  function renderPerks() { Object.entries(PERK_BOXES).forEach(([k, ids]) => ids.forEach(id => { $(id).checked = !!state.perks[k]; })); }
+  function setPerk(k, on) {
+    state.perks[k] = !!on; save(); renderPerks();
+    if (!$("view-app").hidden) { renderChips(); renderResult(); if (deal) renderDealForm(); }
+    persistPerks();
+  }
+  // Signed in: keep the profile row in step, so a reload doesn't bring the old value back.
+  async function persistPerks() {
+    if (!sb || !user) return;
+    const row = { id: user.id, name: profile?.name ?? null, swiggy_one: !!state.perks.perkSwiggy, zomato_gold: !!state.perks.perkZomato, updated_at: new Date().toISOString() };
+    const { error } = await sb.from("profiles").upsert(row);
+    if (error) toast("Couldn’t update your profile. Your choice is kept in this browser."); else profile = { ...(profile || {}), ...row };
+  }
   // ---------- History storage (Supabase when signed in, else this browser) ----------
   const COLS = "id,created_at,city,dish,variant,restaurant,winner,total,saved,totals,ordered_from,price,rating,review,review_status";
   const fromRow = (r) => ({ id: r.id, at: Date.parse(r.created_at), city: r.city, dish: r.dish, variant: r.variant, rest: r.restaurant, winner: r.winner, total: r.total, saved: r.saved, totals: r.totals || {},
@@ -775,7 +842,7 @@ button, .btn { min-height: 44px; }
     },
     async add(rec) {
       if (!this.cloud()) { rec.id = String(rec.at) + Math.random().toString(36).slice(2, 6); history.unshift(rec); history.sort((a, b) => b.at - a.at); lsSet(HKEY, history); return rec; }
-      const { data, error } = await sb.from("comparisons").insert({ city: rec.city, area_key: rec.areaKey, dish: rec.dish, variant: rec.variant || null, qty: rec.qty || 1, members: rec.members || [], restaurant: rec.rest, winner: rec.winner,
+      const { data, error } = await sb.from("comparisons").insert({ city: rec.city, area_key: rec.areaKey, dish: rec.dish, variant: rec.variant || null, qty: rec.qty || 1, members: rec.members || [], coupon_applied: !!rec.couponApplied, restaurant: rec.rest, winner: rec.winner,
         total: rec.total, saved: rec.saved, totals: rec.totals, ordered_from: rec.ordered || null, price: rec.price ?? null,
         rating: rec.rating || null, rated_at: rec.rating ? new Date().toISOString() : null, review: rec.review || null,
         ...(rec.backdated ? { created_at: new Date(rec.at).toISOString() } : {}) }).select(COLS).single();
@@ -807,7 +874,7 @@ button, .btn { min-height: 44px; }
     async importGuest() {
       const local = lsGet(HKEY) || [];
       if (!this.cloud() || !local.length) return;
-      const rows = local.map(h => ({ created_at: new Date(h.at).toISOString(), city: h.city, area_key: h.areaKey || null, dish: h.dish, variant: h.variant || null, qty: h.qty || 1, members: Array.isArray(h.members) ? h.members : null, restaurant: h.rest, winner: h.winner,
+      const rows = local.map(h => ({ created_at: new Date(h.at).toISOString(), city: h.city, area_key: h.areaKey || null, dish: h.dish, variant: h.variant || null, qty: h.qty || 1, members: Array.isArray(h.members) ? h.members : null, coupon_applied: !!h.couponApplied, restaurant: h.rest, winner: h.winner,
         total: h.total, saved: h.saved, totals: h.totals || {}, ordered_from: h.ordered || null, price: h.price ?? null, rating: h.rating || null, review: h.review || null }));
       const { error } = await sb.from("comparisons").insert(rows);
       if (!error) { lsDel(HKEY); toast(`Moved ${rows.length} saved item${rows.length > 1 ? "s" : ""} into your account.`); }
@@ -832,30 +899,32 @@ button, .btn { min-height: 44px; }
     let view = h === "login" ? "login" : h === "profile" ? "profile" : "app";
     if (view === "profile" && !user) view = "login";
     if (view === "login" && user) view = "app";
+    // Signed-in-only controls are hidden in the HTML and only revealed here.
+    ["signOutBtn", "clearHistBtn", "deleteAccountBtn"].forEach(id => { $(id).hidden = !user; });
     $("view-login").hidden = view !== "login";
     $("view-profile").hidden = view !== "profile";
     $("view-app").hidden = view !== "app";
+    if (view !== "app") $("summaryBar").hidden = true;
     renderTopbar(view);
-    if (view === "app") renderAll();
+    if (view === "app") { renderAll(); refreshCompareSug(); }
     if (view === "profile") renderProfile();
     if (view === "login") renderLogin();
   }
   function renderTopbar(view) {
-    const initial = esc((displayName() || "?").charAt(0).toUpperCase());
-    let html = `<a class="brand" href="#">Nom <em>Nom</em></a>`;
-    html += view === "app" ? (user ? `<a href="#profile" aria-label="Your profile" style="text-decoration:none"><span class="avatar">${initial}</span></a>` : configured ? `<a class="btn" href="#login">Sign in</a>` : "")
-      : `<a class="btn" href="#">Back to Nom Nom</a>`;
-    $("topbar").innerHTML = html;
+    $("avatar").textContent = (displayName() || "?").charAt(0).toUpperCase();
+    $("profileLink").hidden = !(view === "app" && user);
+    $("signInLink").hidden = !(view === "app" && !user && configured);
+    $("backLink").hidden = view === "app";
     $("tabs").hidden = view !== "app";
     const date = new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
-    $("mastMeta").textContent = view === "app" ? `Delivery price ledger · ${cityName()} · ${date}` : view === "login" ? "Sign in" : "Your profile";
+    $("mastMeta").textContent = view === "app" ? ["Delivery price ledger", hasCity() ? cityName() : "", date].filter(Boolean).join(" · ") : view === "login" ? "Sign in" : "Your profile";
   }
   function setTab(t) {
     tab = t; lsSet(TKEY, t);
     $("intro").hidden = t !== "compare";
     TABS.forEach(k => { $("pane-" + k).hidden = k !== t; $("tab-" + k).setAttribute("aria-selected", k === t); $("tab-" + k).tabIndex = k === t ? 0 : -1; });
     if (t === "discover") { renderDiscover(); loadDiscover(); renderValue(); loadValue(); }
-    if (t === "deal") { deal ||= Object.assign(dealDefaults(), state.deal || {}); renderDealForm(); if (!$("dealResults").innerHTML.trim() && deal.dish.trim()) runDeal(); }
+    if (t === "deal") { deal ||= Object.assign(dealDefaults(), state.deal || {}); renderDealForm(); refreshDealSug(); if (!$("dealResults").innerHTML.trim() && deal.dish.trim()) runDeal(); }
     if (t === "history") renderHistory();
     renderSummaryBar(ranking());
   }
@@ -869,10 +938,9 @@ button, .btn { min-height: 44px; }
     const name = displayName();
     $("whoBox").innerHTML = `<span class="avatar">${esc((name || "?").charAt(0).toUpperCase())}</span><div><b>${esc(name || "Your account")}</b><span>${esc(user?.email || "")}</span></div>`;
     $("pfName").value = profile?.name || "";
-    $("pfSwiggy").checked = !!(profile ? profile.swiggy_one : state.perks.perkSwiggy);
-    $("pfZomato").checked = !!(profile ? profile.zomato_gold : state.perks.perkZomato);
+    renderPerks();
     $("pfCount").textContent = history.length;
-    $("pfStatus").textContent = ""; $("clearConfirm").hidden = true;
+    $("pfStatus").textContent = ""; $("clearConfirm").hidden = true; $("deleteAccountConfirm").hidden = true; $("deleteAccountMsg").hidden = true;
   }
 
   // ---------- Compare ----------
@@ -880,7 +948,7 @@ button, .btn { min-height: 44px; }
   function syncInputs() {
     ["city","otherCity","area","dish","variant","rest"].forEach(k => { if (document.activeElement !== $(k)) $(k).value = state[k]; });
     if (document.activeElement !== $("qty")) $("qty").value = state.qty > 1 ? state.qty : "";
-    ["perkSwiggy","perkZomato"].forEach(k => $(k).checked = !!state.perks[k]);
+    renderPerks(); $("couponApplied").checked = !!state.coupon;
     $("otherRow").hidden = state.city !== "other";
   }
   function renderChips() {
@@ -920,7 +988,7 @@ button, .btn { min-height: 44px; }
         ${quick ? "" : PARTS.map(([k, label]) => amountInput(id, k, label + (k === "off" ? " (−)" : ""), p[k])).join("")}
         ${amountInput(id, "pay", "Final amount payable", p.pay, quick ? "₹ at checkout" : "From the bill, if shown")}
         <div class="row sep"><label for="${esc(id)}-eta">Delivery time</label><input id="${esc(id)}-eta" data-k="eta" inputmode="numeric" autocomplete="off" placeholder="Minutes, optional" value="${esc(has(p.eta) ? p.eta : "")}"></div>
-        <div class="row sep"><label for="${esc(id)}-note">Note</label><input id="${esc(id)}-note" data-k="note" maxlength="80" autocomplete="off" placeholder="Optional, e.g. coupon used" value="${esc(p.note || "")}"></div>
+        <div class="row sep"><label for="${esc(id)}-note">Note</label><input id="${esc(id)}-note" data-k="note" maxlength="80" autocomplete="off" placeholder="Optional" value="${esc(p.note || "")}"></div>
       </div>
       <p class="status" data-billstatus>${esc(billStatusLine(b))}</p>
       <div class="filler">
@@ -928,7 +996,7 @@ button, .btn { min-height: 44px; }
           <button type="button" data-shot>From screenshot</button>
           <button type="button" data-pastetoggle>Paste bill text</button>
           ${platformLink(a)}
-          <input type="file" accept="image/*" data-file hidden aria-label="Choose a screenshot of the ${esc(a.name)} bill">
+          <label class="sr-only" for="${esc(id)}-file">Screenshot of the ${esc(a.name)} bill</label><input type="file" id="${esc(id)}-file" accept="image/*" data-file hidden>
           <button type="button" class="quiet" data-clear style="margin-left:auto">Clear</button>
           ${a.custom ? `<button type="button" class="quiet" data-remove="${esc(a.name)}">Remove app</button>` : ""}
         </div>
@@ -1022,8 +1090,8 @@ button, .btn { min-height: 44px; }
       }
     }
     let fair = "";
-    const dk = [state.dish.trim(), state.variant.trim()].filter(Boolean).join(" — ").toLowerCase();
-    const typ = best && state.dish.trim() && cityStats && (cityStats.dishes || []).find(x => x.name.toLowerCase() === dk && x.typical_price);
+    const dk = [normName(state.dish), normName(state.variant)].filter(Boolean).join(" — ");
+    const typ = best && normName(state.dish) && cityStats && (cityStats.dishes || []).find(x => normName(x.name) === dk && x.typical_price);
     if (typ) {
       const diff = best.b.payable - typ.typical_price;
       fair = `<p class="fair">Logged orders in ${esc(cityName())} put this at about ${money(typ.typical_price)} (median of ${typ.orders} contribution${typ.orders > 1 ? "s" : ""}). ` +
@@ -1074,7 +1142,7 @@ button, .btn { min-height: 44px; }
       : `${esc(priced[0].a.name)} <b>${money2(priced[0].b.payable)}</b> <span class="label">${state.example ? "example prices" : "cheapest"} · ${priced.length}/${rows.length} priced</span>`;
   }
   let lastSavedSig = null;
-  const compareSig = () => JSON.stringify([state.city, state.dish.trim(), state.variant.trim(), state.qty, state.rest.trim(), memberList(), ranking().priced.map(r => [r.a.id, r.b.payable])]);
+  const compareSig = () => JSON.stringify([state.city, state.dish.trim(), state.variant.trim(), state.qty, state.rest.trim(), memberList(), !!state.coupon, ranking().priced.map(r => [r.a.id, r.b.payable])]);
 
   // ---------- Reviewing what OCR or pasted text found ----------
   const REVIEW = [...PARTS, ["pay", "Final amount payable"]];
@@ -1110,7 +1178,7 @@ button, .btn { min-height: 44px; }
   // ---------- Ordering, ratings, reviews ----------
   function starsHtml(value, size, id) {
     return `<span class="stars ${size || ""}" role="radiogroup" aria-label="Rating"${id ? ` data-rate-id="${esc(id)}"` : ""}>` +
-      [1,2,3,4,5].map(n => `<button type="button" role="radio" data-star="${n}" aria-checked="${!!value && n <= value}" aria-label="${n} star${n > 1 ? "s" : ""}, ${STAR_WORDS[n]}" title="${STAR_WORDS[n]}">★</button>`).join("") + `</span>`;
+      [1,2,3,4,5].map(n => `<button type="button" role="radio" data-star="${n}" aria-checked="${!!value && n <= value}" aria-label="${n} star${n > 1 ? "s" : ""}, ${STAR_WORDS[n]}" title="${STAR_WORDS[n]}">${!!value && n <= value ? "★" : "☆"}</button>`).join("") + `</span>`;
   }
   let orderDraft = { app: null, rating: 0 };
   function renderOrderPanel() {
@@ -1124,29 +1192,30 @@ button, .btn { min-height: 44px; }
   function comparisonRecord() {
     const { priced } = ranking();
     const best = priced[0], worst = priced[priced.length - 1];
-    return { at: Date.now(), city: cityName(), areaKey: areaKey(), dish: state.dish.trim().slice(0, 80), variant: state.variant.trim().slice(0, 60), rest: state.rest.trim().slice(0, 80),
-      qty: state.qty || 1, members: memberList(),
+    return { at: Date.now(), city: cityName(), areaKey: areaKey(), dish: tidy(state.dish, 80), variant: tidy(state.variant, 60), rest: tidy(state.rest, 80),
+      qty: state.qty || 1, members: memberList(), couponApplied: !!state.coupon,
       winner: best.a.name.slice(0, 40), total: Math.round(best.b.payable), saved: Math.round(worst.b.payable - best.b.payable),
       totals: Object.fromEntries(priced.map(r => [r.a.name, Math.round(r.b.payable)])) };
   }
   // Memberships at the time of saving, so member and non-member prices are never pooled.
   const memberList = () => [["perkSwiggy", "Swiggy One"], ["perkZomato", "Zomato Gold"]].filter(([k]) => state.perks[k]).map(([, n]) => n);
   const reviewNote = (h) => !h.review ? "" : !store.cloud() ? "Saved in this browser; sign in to publish reviews."
-    : h.reviewStatus === "ok" ? "Public" : h.reviewStatus === "reported" ? "Hidden after reports from other users." : "Not public: it may contain abusive words or personal details. Edit it to publish.";
+    : h.reviewStatus === "ok" ? "Public" : h.reviewStatus === "reported" || h.reviewStatus === "pending_review" ? "Hidden after reports from other people. It stays hidden until it has been checked."
+    : "Hidden: it may contain abusive words or personal details. Edit it to publish.";
 
   // ---------- Discover (live, anonymous) ----------
-  let disc = { scope: null, stats: null, reviews: null, at: 0, timer: null, err: false };
+  let disc = { scope: null, days: 30, stats: null, reviews: null, at: 0, timer: null, err: false };
   const discScope = () => disc.scope || (areaKey() && hasCity() ? "area" : hasCity() ? "city" : "all");
   function discArgs() {
     const s = discScope();
-    return { p_city: s === "all" ? null : cityName(), p_area: s === "area" ? areaKey() : null };
+    return { p_city: s === "all" ? null : cityName(), p_area: s === "area" ? areaKey() : null, p_days: disc.days };
   }
   async function loadDiscover() {
     if (!sb) return renderDiscover();
     const a = discArgs();
     if ((discScope() === "area" && !a.p_area) || (discScope() !== "all" && !hasCity())) { renderDiscover(); return; }
     const [st, rv] = await Promise.all([
-      sb.rpc("popular_stats", { p_city: a.p_city, p_days: 30, p_area: a.p_area }),
+      sb.rpc("popular_stats", { p_city: a.p_city, p_days: a.p_days, p_area: a.p_area }),
       sb.rpc("recent_reviews", { p_city: a.p_city, p_area: a.p_area, p_limit: 8 })
     ]);
     if (JSON.stringify(discArgs()) !== JSON.stringify(a)) return; // the filter changed while this was loading
@@ -1174,15 +1243,18 @@ button, .btn { min-height: 44px; }
   function renderDiscover() {
     const s = discScope(), area = areaLabel();
     document.querySelectorAll("[data-scope]").forEach(b => b.setAttribute("aria-pressed", b.dataset.scope === s));
+    document.querySelectorAll("[data-ddays]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.ddays === disc.days));
+    const per = PERIOD[disc.days], enough = `A dish, restaurant or total is shown only when at least ${PV.minPeople} different people have contributed.`;
+    $("eatPeriod").textContent = per[0];
     $("scopeArea").textContent = area ? (area.length > 14 ? "Near me" : area) : "Near me";
     $("scopeCity").textContent = hasCity() ? cityName() : "City";
     const place = s === "area" ? "near you" : s === "city" ? "in " + cityName() : "on Nom Nom";
-    $("eatTitle").textContent = s === "all" || !hasCity() ? "What people are eating" : `People ${place} are eating`;
+    $("eatTitle").textContent = s === "all" || !hasCity() ? "What people are eating" : `What people ${place} are eating`;
     const note = $("scopeNote");
     note.hidden = false;
     note.textContent = s !== "all" && !hasCity() ? `Choose your city on the Compare tab to see what’s popular ${s === "area" ? "near you" : "there"}.`
-      : s === "area" ? (!area ? "Add your area or PIN on the Compare tab to see what’s popular near you." : `Orders logged from ${area} in the last 30 days. To protect privacy, a dish or restaurant appears here only once 2 different people have logged it.`)
-      : s === "city" ? `Orders logged in ${cityName()} in the last 30 days. Everything logged is counted; nothing is estimated.` : "Orders logged everywhere in the last 30 days. Everything logged is counted; nothing is estimated.";
+      : s === "area" ? (!area ? "Add your area or PIN on the Compare tab to see what’s popular near you." : `Orders logged from ${area} ${per[1]}. ${enough} Orders where a coupon or offer was applied aren’t counted.`)
+      : s === "city" ? `Orders logged in ${cityName()} ${per[1]}. ${enough} Orders where a coupon or offer was applied aren’t counted.` : `Orders logged everywhere ${per[1]}. ${enough} Orders where a coupon or offer was applied aren’t counted.`;
     if (!configured) {
       const msg = `<p class="empty-note">Live stats appear once accounts are set up on this site.</p>`;
       $("tiles").innerHTML = ""; $("dishList").innerHTML = msg; $("restList").innerHTML = ""; $("reviewList").innerHTML = ""; $("popFoot").textContent = ""; return;
@@ -1196,17 +1268,17 @@ button, .btn { min-height: 44px; }
     const topWin = winners[0];
     $("tiles").innerHTML = `
       <div class="fig lead"><span>${topWin ? `Cheapest most often — ${topWin.wins} of ${wTotal} saved comparisons` : "Cheapest most often — no comparisons saved yet"}</span><b>${topWin ? esc(topWin.name) : "—"}</b></div>
-      <div class="fig"><span>Orders contributed, last 30 days</span><b>${st.total}</b></div>
-      <div class="fig"><span>Different people contributing</span><b>${st.people}</b></div>`;
+      <div class="fig"><span>Orders contributed · ${esc(per[0].toLowerCase())}</span><b>${st.total ?? "—"}</b></div>
+      <div class="fig"><span>${st.people == null ? `Shown once ${PV.minPeople} people contribute` : "Different people contributing"}</span><b>${st.people ?? "—"}</b></div>`;
     $("dishList").innerHTML = (st.dishes || []).length ? listHtml(st.dishes, "dish")
       : `<div class="empty-cta"><h3>Nothing cooking here yet.</h3><p>${s === "area" ? "Be the first to contribute an order from your neighbourhood." : "Be the first to contribute an order here."} After you compare, tap “I ordered this”. Only anonymous counts are shared.</p><button type="button" data-contribute>Compare and log an order</button></div>`;
     $("restList").innerHTML = (st.restaurants || []).length ? listHtml(st.restaurants, "rest")
-      : `<p class="empty-note">No restaurants ${place} yet. They appear when people add the restaurant name to a logged order${s === "area" ? " (at least 2 people per restaurant)" : ""}.</p>`;
+      : `<p class="empty-note">No restaurants ${place} yet. They appear when people add the restaurant name to a logged order${s === "area" ? " (at least ${PV.minPeople} people per restaurant)" : ""}.</p>`;
     $("reviewList").innerHTML = (rv || []).length ? rv.map(r => `<li>
         <div class="top"><b>${esc(r.dish || "Order")}${r.variant ? " (" + esc(r.variant) + ")" : ""}${r.restaurant ? " · " + esc(r.restaurant) : ""}</b>${r.rating ? `<span class="rated">${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}</span>` : ""}</div>
         <p>${esc(r.review)}</p>
-        <div class="meta"><span>${[r.app ? "via " + esc(r.app) : "", r.at && !isNaN(Date.parse(r.at)) ? ago(Date.parse(r.at)) : ""].filter(Boolean).join(" · ")}</span><button type="button" class="quiet" data-report="${esc(r.id)}">Report</button></div>
-      </li>`).join("") : `<p class="empty-note">No reviews ${place} yet. Reviews are added with a logged order, and only appear after the abuse filter passes them.</p>`;
+        <div class="meta"><span>${[r.app ? "via " + esc(r.app) : "", r.recency ? esc(r.recency) : ""].filter(Boolean).join(" · ")}</span><button type="button" class="quiet" data-report="${esc(r.id)}">Report</button></div>
+      </li>`).join("") : `<p class="empty-note">No reviews ${place} yet. Reviews are added with a logged order, and are hidden if the abuse filter or enough reports flag them.</p>`;
     $("popFoot").innerHTML = `<span class="live">Live</span>`;
   }
   function startDiscoverTimer() {
@@ -1214,13 +1286,39 @@ button, .btn { min-height: 44px; }
     disc.timer = setInterval(() => { if (!document.hidden && tab === "discover" && !$("view-app").hidden) loadDiscover(); }, 30000);
   }
 
+  // ---------- Suggestions: spellings already used in the chosen city ----------
+  // Failures are remembered for this page load, so a database that isn't updated yet doesn't spam the console.
+  const sugCache = {};
+  async function loadSug(city, kind, dish) {
+    if (!sb || !city) return [];
+    const key = [city, kind, kind === "variant" ? normName(dish) : ""].join("|");
+    if (key in sugCache) return sugCache[key];
+    const { data, error } = await sb.rpc("name_suggestions", { p_city: city, p_kind: kind, p_dish: kind === "variant" ? dish : null });
+    return sugCache[key] = (error || !Array.isArray(data)) ? [] : data;
+  }
+  const fillList = (id, names) => { $(id).innerHTML = names.map(x => `<option value="${esc(x)}"></option>`).join(""); };
+  let sugTimer;
+  const sugSoon = (fn) => { clearTimeout(sugTimer); sugTimer = setTimeout(fn, 400); };
+  async function refreshCompareSug() {
+    const c = hasCity() ? cityName() : "", d = state.dish.trim();
+    const [dishes, rests, variants] = await Promise.all([loadSug(c, "dish"), loadSug(c, "restaurant"), d ? loadSug(c, "variant", d) : []]);
+    if (c !== (hasCity() ? cityName() : "")) return;
+    fillList("dl-dish", dishes); fillList("dl-rest", rests); fillList("dl-variant", variants);
+  }
+  async function refreshDealSug() {
+    if (!deal) return;
+    const c = dealCityName(), d = deal.dish.trim();
+    const [dishes, variants] = await Promise.all([loadSug(c, "dish"), d ? loadSug(c, "variant", d) : []]);
+    if (c !== dealCityName()) return;
+    fillList("dl-d-dish", dishes); fillList("dl-d-variant", variants);
+  }
+
   // ---------- Find a deal (community price recommendations) ----------
-  // Thresholds for the confidence grades. Override in config.js: deals: { minUsers, strongUsers, strongObs, freshDays }.
-  const DEAL = Object.assign({ minUsers: 2, strongUsers: 3, strongObs: 5, freshDays: 7 }, (window.CHEAPEST_PLATE_CONFIG || {}).deals || {});
+  // Thresholds come from thresholds.js. The database applies its own floor, so these can only change the wording and the grading.
+  const DEAL = { minUsers: PV.minPeople, strongUsers: PV.strongPeople, strongObs: PV.strongReports, freshDays: PV.freshDays };
   const CONF = {
     strong: ["Strong evidence", `at least ${DEAL.strongUsers} people, ${DEAL.strongObs} reports, latest within ${DEAL.freshDays} days`],
-    limited: ["Limited evidence", `${DEAL.minUsers} or more people, but fewer reports or older ones`],
-    insufficient: ["Insufficient evidence", `fewer than ${DEAL.minUsers} people have reported this`]
+    limited: ["Limited evidence", `at least ${DEAL.minUsers} people, but fewer people or reports than “Strong”, or older ones`]
   };
   let deal = null, dealRun = 0;
   function dealDefaults() {
@@ -1229,14 +1327,9 @@ button, .btn { min-height: 44px; }
   const dealCityName = () => deal.city === "other" ? (deal.otherCity.trim() || "") : (CITIES.find(c => c.id === deal.city) || NOCITY).name;
   const dealAreaKey = () => { const a = deal.area || ""; const pin = a.match(/\b\d{6}\b/); if (pin) return pin[0]; const loc = a.split(",")[0].trim().toLowerCase(); return loc ? loc.slice(0, 40) : null; };
   const myMemberApps = () => [["perkSwiggy", "swiggy"], ["perkZomato", "zomato"]].filter(([k]) => state.perks[k]).map(([, a]) => a);
-  function ago2(ts) {
-    const m = Math.round((Date.now() - Date.parse(ts)) / 60000);
-    if (m < 60) return m <= 1 ? "just now" : m + " minutes ago";
-    const h = Math.round(m / 60); if (h < 24) return h + (h === 1 ? " hour ago" : " hours ago");
-    const d = Math.round(h / 24); return d + (d === 1 ? " day ago" : " days ago");
-  }
-  const isStale = (ts) => Date.now() - Date.parse(ts) > DEAL.freshDays * 864e5;
-  const lastLine = (ts) => `${fmtWhen(Date.parse(ts)).replace("Entered", "Last reported")} (${ago2(ts)})`;
+  // The database only gives a coarse label: today, this week, this month or earlier.
+  const isStale = (rec) => rec === "this month" || rec === "earlier";
+  const lastLine = (rec) => `Latest report: ${rec || "unknown"}`;
   function dealLink(appName, restaurant) {
     const k = appName.toLowerCase();
     if (k === "swiggy") return `<a class="btn quiet" href="${esc(APPS.swiggy.url(restaurant))}" target="_blank" rel="noopener">Search ${esc(restaurant)} on Swiggy ↗</a>`;
@@ -1245,31 +1338,33 @@ button, .btn { min-height: 44px; }
     if (known && !known.appOnly && known.url) return `<a class="btn quiet" href="${esc(known.url())}" target="_blank" rel="noopener">Open ${esc(known.site || known.name)} ↗</a>`;
     return known && known.appOnly ? `<span class="tag">${esc(known.name)} is app only</span>` : "";
   }
+  // Lowest and highest single report only come back when enough people reported; otherwise they are null.
+  const hasRange = (x) => x.low != null && x.high != null;
   const range = (x) => +x.low === +x.high ? money2(+x.low) : `${money2(+x.low)}–${money2(+x.high)}`;
   const people = (n) => `${n} ${n === 1 ? "person" : "people"}`;
   const reports = (n) => `${n} report${n === 1 ? "" : "s"}`;
   function confHtml(c) { return `<span class="conf ${c}" title="${esc(CONF[c][1])}">${CONF[c][0]}</span>`; }
   function appListHtml(apps, bestApp) {
     return `<ul class="applist">${apps.map(x => `<li class="${x.app === bestApp ? "top" : ""}"><span>${esc(x.app)}${x.app === bestApp ? " · cheapest here" : ""}</span><b>${money2(+x.median)}</b>
-      <small>median of ${people(x.contributors)} · ${reports(x.observations)} · range ${range(x)} · ${CONF[x.confidence][0].toLowerCase()} · ${esc(ago2(x.last))}${isStale(x.last) ? " · historical" : ""}</small></li>`).join("")}</ul>`;
+      <small>median of ${people(x.contributors)} · ${reports(x.observations)}${hasRange(x) ? ` · range ${range(x)}` : ""} · ${CONF[x.confidence][0].toLowerCase()} · latest report ${esc(x.recency)}${isStale(x.recency) ? " · historical" : ""}</small></li>`).join("")}</ul>`;
   }
   function dealBlock(res, title, q) {
     const list = res.restaurants || [];
-    const ok = list.filter(r => r.best.confidence !== "insufficient"), weak = list.filter(r => r.best.confidence === "insufficient");
+    const ok = list;
     const what = `${q.qty > 1 ? q.qty + " × " : ""}${esc(q.dish)}${q.variant ? " (" + esc(q.variant) + ")" : ""}`;
     const where = esc(q.city) + (q.area ? ", " + esc(q.area) : "");
     const when = q.days ? `the last ${q.days === 1 ? "24 hours" : q.days + " days"}` : "all reports";
     let html = `<div class="dres-block">${title ? `<div class="head"><h2 style="font-size:26px">${title}</h2><span class="label">${res.observations} reports · ${people(res.contributors)}</span></div>` : ""}`;
     if (!list.length) {
       html += `<div class="empty-cta"><h3>No prices reported for this yet.</h3>
-        <p>No one has saved a comparison for ${what} in ${where} with a restaurant named, in ${when}${q.memberMode ? " (with these memberships)" : ""}.</p>
+        <p>Not enough people have reported ${what} in ${where} for ${when}${q.memberMode ? " (with these memberships)" : ""}. A price is shown only once at least ${DEAL.minUsers} different people have reported it.</p>
         <div class="chips-inline">
           ${q.area ? `<button type="button" data-dwiden="area">Search all of ${esc(q.city)}</button>` : ""}
           ${q.days ? `<button type="button" data-dwiden="days">Include all history</button>` : ""}
           <button type="button" data-contribute>Compare and contribute a price</button>
         </div>
         ${(res.other_variants || []).length ? `<p>Reports exist for other menu items of this dish (not merged with yours):</p><div class="chips-inline">${res.other_variants.map(v => `<button type="button" data-dvariant="${esc(v.variant)}" data-dqty="${v.qty}">${v.qty > 1 ? v.qty + " × " : ""}${esc(v.variant || "No menu item")} · ${reports(v.observations)}</button>`).join("")}</div>` : ""}
-        ${res.unknown_membership ? `<p class="foot">${reports(res.unknown_membership)} saved before memberships were recorded ${res.unknown_membership === 1 ? "is" : "are"} left out for Swiggy and Zomato.</p>` : ""}
+        ${res.unknown_membership ? `<p class="foot">Older Swiggy and Zomato reports without membership info aren’t used (${reports(res.unknown_membership)} here).</p>` : ""}
       </div></div>`;
       return html;
     }
@@ -1279,35 +1374,25 @@ button, .btn { min-height: 44px; }
         <div class="deal-best">
           <span class="rname">${esc(r.name)}</span>
           <div class="price"><b>${money2(+b.median)}</b><span>via ${esc(b.app)}</span>${confHtml(b.confidence)}</div>
-          ${isStale(b.last) ? `<p class="stale">Historical: no report in the last ${DEAL.freshDays} days. The price may have changed.</p>` : ""}
+          ${isStale(b.recency) ? `<p class="stale">Historical: no report in the last ${DEAL.freshDays} days. The price may have changed.</p>` : ""}
           <dl class="facts">
             <dt>Evidence</dt><dd>${reports(b.observations)} from ${people(b.contributors)}</dd>
             <dt>Median</dt><dd>${money2(+b.median)} (each person counted once)</dd>
-            <dt>Range</dt><dd>${range(b)}</dd>
-            <dt>Latest</dt><dd>${esc(lastLine(b.last))}</dd>
+            <dt>Range</dt><dd>${hasRange(b) ? range(b) : `shown once ${PV.rangePeople} people have reported`}</dd>
+            <dt>Latest</dt><dd>${esc(lastLine(b.recency))}</dd>
           </dl>
           ${r.apps.length > 1 ? `<p class="lbl">Other apps for this restaurant</p>${appListHtml(r.apps, b.app)}` : `<p class="foot">No other app prices reported for this restaurant yet.</p>`}
           ${tie ? `<p class="foot"><b>Tie:</b> ${esc(tie.name)} via ${esc(tie.best.app)} has the same median, ${money2(+tie.best.median)}. It’s listed second because it has ${tie.best.contributors < b.contributors ? "fewer contributors" : "older reports"}.</p>` : ""}
           <div class="btns">${dealLink(b.app, r.name)}</div>
-          <p class="foot">These are prices people paid, not live prices. Check the app before ordering.</p>
+          <p class="foot">These are final checkout prices people reported, not live prices. Check the app before ordering.</p>
         </div>`;
       if (ok.length > 1) {
         html += `<h3 class="subhead" style="margin-top:12px">Other restaurants</h3><ul class="alts">${ok.slice(1).map((x, i) => `<li><details>
           <summary><span class="rank">${i + 2}</span><span class="nm">${esc(x.name)}</span><span class="pr">${money2(+x.best.median)}</span>
-            <span class="sub">via ${esc(x.best.app)} · ${people(x.best.contributors)} · ${CONF[x.best.confidence][0]} · ${esc(ago2(x.best.last))}${isStale(x.best.last) ? " · historical" : ""}</span></summary>
+            <span class="sub">via ${esc(x.best.app)} · ${people(x.best.contributors)} · ${CONF[x.best.confidence][0]} · latest report ${esc(x.best.recency)}${isStale(x.best.recency) ? " · historical" : ""}</span></summary>
           <div class="inner">${appListHtml(x.apps, x.best.app)}<div class="btns">${dealLink(x.best.app, x.name)}</div></div>
         </details></li>`).join("")}</ul>`;
       }
-    } else {
-      html += `<div class="empty-cta"><h3>Not enough evidence to recommend yet.</h3><p>There are reports, but no price has come from ${DEAL.minUsers} or more different people. The early reports are below, unranked as recommendations.</p></div>`;
-    }
-    if (weak.length) {
-      html += `<h3 class="subhead" style="margin-top:12px">Early reports — not a recommendation</h3>
-        <p class="foot">Fewer than ${DEAL.minUsers} people have reported each of these, so they can’t be relied on.</p>
-        <ul class="alts">${weak.map(x => `<li><details>
-          <summary><span class="rank">·</span><span class="nm">${esc(x.name)}</span><span class="pr">${money2(+x.best.median)}</span>
-            <span class="sub">via ${esc(x.best.app)} · ${reports(x.best.observations)} from ${people(x.best.contributors)} · ${esc(ago2(x.best.last))}</span></summary>
-          <div class="inner">${appListHtml(x.apps, x.best.app)}</div></details></li>`).join("")}</ul>`;
     }
     return html + `</div>`;
   }
@@ -1321,7 +1406,7 @@ button, .btn { min-height: 44px; }
     document.querySelectorAll("[data-mem]").forEach(b => { b.setAttribute("aria-pressed", b.dataset.mem === deal.mem); b.disabled = b.dataset.mem !== "none" && !mine.length; });
     $("dMemNote").textContent = mine.length ? `Your memberships: ${memberList().join(", ")}. Member prices are only used for those apps, and only from people who had the same membership.`
       : "Mark Swiggy One or Zomato Gold under “Apps and memberships” on Compare to see member prices.";
-    $("dThresholds").textContent = `Confidence: “${CONF.strong[0]}” needs ${CONF.strong[1]}; “${CONF.limited[0]}” needs ${CONF.limited[1]}; anything less is “${CONF.insufficient[0]}” and is never shown as the best deal.`;
+    $("dThresholds").textContent = `Confidence: “${CONF.strong[0]}” needs ${CONF.strong[1]}; “${CONF.limited[0]}” means ${CONF.limited[1]}. Fewer than ${PV.minPeople} people is never shown.`;
   }
   async function runDeal() {
     const q = { dish: deal.dish.trim(), variant: deal.variant.trim(), qty: deal.qty || 1, city: dealCityName(), area: dealAreaKey(), days: deal.days };
@@ -1345,7 +1430,7 @@ button, .btn { min-height: 44px; }
     } catch (e) {
       if (run !== dealRun) return;
       $("dStatus").textContent = "";
-      box.innerHTML = `<div class="empty-cta"><h3>Couldn’t reach the community prices.</h3><p>${/find_deals/.test(e?.message || "") ? "The database hasn’t been updated for Find a deal yet: run migrations/002_find_a_deal.sql in Supabase." : "Check your connection and try again."}</p><button type="button" data-dretry>Try again</button></div>`;
+      box.innerHTML = `<div class="empty-cta"><h3>Couldn’t reach the community prices.</h3><p>${/find_deals/.test(e?.message || "") ? "The database hasn’t been updated for Find a deal yet: run the migrations in Supabase (see the README)." : "Check your connection and try again."}</p><button type="button" data-dretry>Try again</button></div>`;
     }
   }
 
@@ -1355,7 +1440,7 @@ button, .btn { min-height: 44px; }
     if (!sb) return renderValue();
     const a = discArgs();
     if ((discScope() === "area" && !a.p_area) || (discScope() !== "all" && !hasCity())) { valueData = null; return renderValue(); }
-    const { data, error } = await sb.rpc("value_stats", { p_city: a.p_city, p_area: a.p_area, p_days: 30, p_min_users: DEAL.minUsers });
+    const { data, error } = await sb.rpc("value_stats", { p_city: a.p_city, p_area: a.p_area, p_days: a.p_days, p_min_users: DEAL.minUsers });
     if (JSON.stringify(discArgs()) !== JSON.stringify(a)) return;
     valueData = error ? { error: true } : data; renderValue();
   }
@@ -1366,7 +1451,7 @@ button, .btn { min-height: 44px; }
     if (!v) { ["vPopular","vApps","vValue","vConsistent"].forEach(id => $(id).innerHTML = none(discScope() !== "all" && !hasCity() ? "No city chosen yet." : discScope() === "area" && !areaKey() ? "No area set." : "Loading…")); return; }
     if (v.error) { ["vPopular","vApps","vValue","vConsistent"].forEach(id => $(id).innerHTML = none("Couldn’t load price data.")); return; }
     $("vPopular").innerHTML = (v.cheapest_for_popular || []).map(x => `<li><span class="v1">${x.qty > 1 ? x.qty + " × " : ""}${esc(x.dish)}${x.variant ? " (" + esc(x.variant) + ")" : ""}</span><span class="v2">${money2(+x.median)}</span>
-      <span class="v3">${esc(x.restaurant)} via ${esc(x.app)} · cheapest of ${x.restaurants} restaurant${x.restaurants > 1 ? "s" : ""} · ${people(x.restaurant_contributors)}${x.restaurant_contributors < DEAL.minUsers ? " · insufficient evidence" : ""}</span></li>`).join("")
+      <span class="v3">${esc(x.restaurant)} via ${esc(x.app)} · cheapest of ${x.restaurants} restaurant${x.restaurants > 1 ? "s" : ""} · ${people(x.restaurant_contributors)}</span></li>`).join("")
       || none("No restaurant prices reported yet. Name the restaurant when you save a comparison.");
     $("vApps").innerHTML = (v.aggregators || []).map(x => `<li><span class="v1">${esc(x.app)}</span><span class="v2">${x.cheapest_pct}%</span>
       <span class="v3">cheapest in ${x.cheapest} of ${x.comparisons} comparisons it was in · typically ${x.median_premium_pct}% above the cheapest</span></li>`).join("")
@@ -1428,7 +1513,7 @@ button, .btn { min-height: 44px; }
     const today = new Date(), iso = (x) => new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     const min = new Date(); min.setFullYear(min.getFullYear() - 1);
     Object.assign($("lgDate"), { value: iso(today), max: iso(today), min: iso(min) });
-    ["lgAmt","lgDish","lgRest","lgOther"].forEach(k => $(k).value = ""); $("lgOtherRow").hidden = true; $("lgStatus").textContent = "";
+    ["lgAmt","lgDish","lgRest","lgOther"].forEach(k => $(k).value = ""); $("lgCoupon").checked = false; $("lgOtherRow").hidden = true; $("lgStatus").textContent = "";
     $("logForm").hidden = false; $("logBtn").setAttribute("aria-expanded", "true"); $("lgApp").focus();
   }
   function closeLogForm() { $("logForm").hidden = true; $("logBtn").setAttribute("aria-expanded", "false"); }
@@ -1456,7 +1541,7 @@ button, .btn { min-height: 44px; }
           ${h.ordered ? `<div class="extra">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">${starsHtml(h.rating, "small", h.id)}<button type="button" class="quiet" data-rev style="font-size:13px">${h.review ? "Edit review" : "Write a review"}</button></div>
             ${h.review ? `<div class="myrev ${store.cloud() && h.reviewStatus !== "ok" ? "flag" : ""}">“${esc(h.review)}” · ${esc(reviewNote(h))}</div>` : ""}
-            <div data-revbox hidden style="display:grid;gap:4px"><textarea maxlength="280" aria-label="Your review">${esc(h.review || "")}</textarea>
+            <div data-revbox hidden style="display:grid;gap:4px"><label class="sr-only" for="rev-${esc(h.id)}">Your review</label><textarea id="rev-${esc(h.id)}" maxlength="280">${esc(h.review || "")}</textarea>
               <div class="btns" style="justify-content:flex-end"><button type="button" class="quiet" data-revcancel>Cancel</button><button type="button" class="primary" data-revsave>Save review</button></div></div>
           </div>` : ""}
         </li>`).join("")}</ul></div>`;
@@ -1588,15 +1673,16 @@ button, .btn { min-height: 44px; }
     const next = e.key === "ArrowRight" ? TABS[(i + 1) % n] : e.key === "ArrowLeft" ? TABS[(i + n - 1) % n] : e.key === "Home" ? TABS[0] : e.key === "End" ? TABS[n - 1] : null;
     if (next) { e.preventDefault(); setTab(next); $("tab-" + next).focus(); }
   });
-  $("city").addEventListener("change", e => { state.city = e.target.value; disc.stats = null; cityStats = null; renderAll(); loadCityStats(); });
-  $("otherCity").addEventListener("input", e => { state.otherCity = e.target.value; renderResult(); save(); });
+  $("city").addEventListener("change", e => { state.city = e.target.value; disc.stats = null; cityStats = null; renderAll(); loadCityStats(); refreshCompareSug(); });
+  $("otherCity").addEventListener("input", e => { state.otherCity = e.target.value; renderResult(); save(); sugSoon(refreshCompareSug); });
   $("area").addEventListener("input", e => { state.area = e.target.value; save(); disc.stats = null; });
   $("area").addEventListener("change", () => { if (tab === "discover") loadDiscover(); });
-  $("dish").addEventListener("input", e => { state.dish = e.target.value; renderResult(); save(); });
+  $("dish").addEventListener("input", e => { state.dish = e.target.value; renderResult(); save(); sugSoon(refreshCompareSug); });
+  $("couponApplied").addEventListener("change", e => { state.coupon = e.target.checked; renderResult(); save(); });
   $("rest").addEventListener("input", e => { state.rest = e.target.value; renderResult(); save(); });
   $("variant").addEventListener("input", e => { state.variant = e.target.value; renderResult(); save(); });
   $("qty").addEventListener("input", e => { const v = e.target.value.replace(/\D/g, "").slice(0, 2); if (v !== e.target.value) e.target.value = v; state.qty = Math.min(Math.max(+v || 1, 1), 50); renderResult(); save(); });
-  ["perkSwiggy","perkZomato"].forEach(k => $(k).addEventListener("change", e => { state.perks[k] = e.target.checked; renderChips(); renderResult(); save(); }));
+  Object.entries(PERK_BOXES).forEach(([k, ids]) => ids.forEach(id => $(id).addEventListener("change", e => setPerk(k, e.target.checked))));
   $("chips").addEventListener("click", e => {
     const b = e.target.closest(".chip"); if (!b) return;
     state.enabled[state.city + ":" + b.dataset.id] = !isOn(b.dataset.id); renderChips(); renderBills(); renderResult(); save();
@@ -1717,7 +1803,7 @@ button, .btn { min-height: 44px; }
         const saved = await store.add(rec);
         $("orderPanel").hidden = true;
         $("saveStatus").innerHTML = !store.cloud() ? (configured ? `Saved here. <a href="#login" style="color:var(--tint)">Sign in</a> to count it.` : "Saved")
-          : saved.review && saved.reviewStatus !== "ok" ? `<span style="color:var(--warn)">Order saved. Review not public: it may contain abuse or personal details.</span>` : "Order saved";
+          : saved.review && saved.reviewStatus !== "ok" ? `<span style="color:var(--warn)">Order saved. Review hidden: it may contain abuse or personal details.</span>` : "Order saved";
         disc.stats = null; loadCityStats();
       } catch (err) { $("saveStatus").textContent = /20 reviews/.test(err?.message || "") ? "You can post up to 20 reviews a day." : "Couldn’t save. Try again."; }
       $("orderSave").disabled = false;
@@ -1740,7 +1826,7 @@ button, .btn { min-height: 44px; }
     const picked = y ? new Date(y, m - 1, dd, 13) : today, isToday = picked.toDateString() === today.toDateString();
     if (picked > today && !isToday) { st.textContent = "The date can’t be in the future."; return; }
     const rec = { at: isToday ? Date.now() : picked.getTime(), backdated: !isToday, city: hasCity() ? cityName() : "Not given", areaKey: hasCity() ? areaKey() : null,
-      dish: $("lgDish").value.trim().slice(0, 80), variant: "", rest: $("lgRest").value.trim().slice(0, 80), qty: 1, members: memberList(),
+      dish: tidy($("lgDish").value, 80), variant: "", rest: tidy($("lgRest").value, 80), qty: 1, members: memberList(), couponApplied: $("lgCoupon").checked,
       winner: app, total: amt, saved: 0, totals: { [app]: amt }, ordered: app, price: amt };
     $("lgSave").disabled = true; st.textContent = "Saving…";
     try { await store.add(rec); closeLogForm(); renderHistory(); toast(`Logged ${money(amt)} on ${app}`); }
@@ -1752,6 +1838,8 @@ button, .btn { min-height: 44px; }
   $("pane-discover").addEventListener("click", async e => {
     const sc = e.target.closest("[data-scope]");
     if (sc) { disc.scope = sc.dataset.scope; disc.stats = null; disc.reviews = null; valueData = null; renderDiscover(); loadDiscover(); renderValue(); loadValue(); return; }
+    const dd = e.target.closest("[data-ddays]");
+    if (dd) { disc.days = +dd.dataset.ddays; disc.stats = null; valueData = null; renderDiscover(); loadDiscover(); renderValue(); loadValue(); return; }
     if (e.target.closest("[data-contribute]")) { setTab("compare"); $("dish").focus(); return; }
     const rep = e.target.closest("[data-report]");
     if (rep) {
@@ -1760,9 +1848,10 @@ button, .btn { min-height: 44px; }
       const { data, error } = await sb.rpc("report_review", { p_id: rep.dataset.report });
       if (error) { toast("Couldn’t report that. Try again."); rep.disabled = false; return; }
       if (data === "own") { toast("That’s your own review."); rep.disabled = false; return; }
-      toast(data === "hidden" ? "Thanks. The review is now hidden." : "Thanks for reporting. Two reports hide a review.");
+      if (data === "already") { toast("You’ve already reported this review."); rep.textContent = "Reported"; return; }
+      toast(data === "hidden" || data === "missing" ? "Thanks. That review is hidden." : `Thanks for reporting. A review is hidden once ${PV.reportsToHide} different people report it.`);
       rep.textContent = "Reported";
-      if (data === "hidden") loadDiscover();
+      if (data === "hidden" || data === "missing") loadDiscover();
     }
   });
 
@@ -1770,14 +1859,14 @@ button, .btn { min-height: 44px; }
   const saveDeal = () => { state.deal = { ...deal }; save(); };
   $("dealForm").addEventListener("input", e => {
     const t = e.target;
-    if (t.id === "dDish") deal.dish = t.value;
+    if (t.id === "dDish") { deal.dish = t.value; sugSoon(refreshDealSug); }
     if (t.id === "dVariant") deal.variant = t.value;
     if (t.id === "dQty") { const v = t.value.replace(/\D/g, "").slice(0, 2); if (v !== t.value) t.value = v; deal.qty = Math.min(Math.max(+v || 1, 1), 50); }
     if (t.id === "dArea") deal.area = t.value;
-    if (t.id === "dOther") deal.otherCity = t.value;
+    if (t.id === "dOther") { deal.otherCity = t.value; sugSoon(refreshDealSug); }
     saveDeal();
   });
-  $("dCity").addEventListener("change", e => { deal.city = e.target.value; $("dOtherRow").hidden = deal.city !== "other"; saveDeal(); });
+  $("dCity").addEventListener("change", e => { deal.city = e.target.value; $("dOtherRow").hidden = deal.city !== "other"; saveDeal(); refreshDealSug(); });
   $("dealForm").addEventListener("click", e => {
     const d = e.target.closest("[data-days]"), m = e.target.closest("[data-mem]");
     if (d) { deal.days = +d.dataset.days; saveDeal(); renderDealForm(); }
@@ -1810,7 +1899,7 @@ button, .btn { min-height: 44px; }
       const text = li.querySelector("[data-revbox] textarea").value.trim().slice(0, 280);
       try {
         const h = await store.update(id, { review: text || null }); renderHistory();
-        toast(!text ? "Review removed" : !store.cloud() ? "Review saved in this browser" : h.reviewStatus === "ok" ? "Review published" : "Saved, but not public: it may contain abuse or personal details.");
+        toast(!text ? "Review removed" : !store.cloud() ? "Review saved in this browser" : h.reviewStatus === "ok" ? "Review published" : "Saved, but hidden: it may contain abuse or personal details.");
       } catch (err) { toast(/20 reviews/.test(err?.message || "") ? "You can post up to 20 reviews a day." : "Couldn’t save your review. Try again."); }
       return;
     }
@@ -1840,12 +1929,11 @@ button, .btn { min-height: 44px; }
   $("profileForm").addEventListener("submit", async e => {
     e.preventDefault();
     const row = { id: user.id, name: $("pfName").value.trim().slice(0, 60), home_city: null, other_city: null, area: null,
-      swiggy_one: $("pfSwiggy").checked, zomato_gold: $("pfZomato").checked, updated_at: new Date().toISOString() };
+      swiggy_one: !!state.perks.perkSwiggy, zomato_gold: !!state.perks.perkZomato, updated_at: new Date().toISOString() };
     $("pfStatus").textContent = "Saving…";
     const { error } = await sb.from("profiles").upsert(row);
     if (error) { $("pfStatus").textContent = "Couldn’t save. Try again."; return; }
     profile = row;
-    Object.assign(state, { perks: { perkSwiggy: row.swiggy_one, perkZomato: row.zomato_gold } });
     save(); disc.stats = null; cityStats = null; loadCityStats(); renderProfile(); $("pfStatus").textContent = "Saved";
   });
   $("clearHistBtn").addEventListener("click", () => $("clearConfirm").hidden = false);
@@ -1854,6 +1942,21 @@ button, .btn { min-height: 44px; }
     try { await store.clear(); toast("History deleted"); renderProfile(); } catch { toast("Couldn’t delete your history. Try again."); }
   });
   $("signOutBtn").addEventListener("click", async () => { await sb.auth.signOut(); toast("Signed out"); });
+  $("deleteAccountBtn").addEventListener("click", () => { $("deleteAccountConfirm").hidden = false; $("deleteAccountMsg").hidden = true; $("deleteAccountNo").focus(); });
+  $("deleteAccountNo").addEventListener("click", () => { $("deleteAccountConfirm").hidden = true; $("deleteAccountBtn").focus(); });
+  $("deleteAccountYes").addEventListener("click", async () => {
+    const msg = $("deleteAccountMsg"), email = (document.querySelector("[data-contact]") || {}).textContent || "the contact address in the footer";
+    $("deleteAccountYes").disabled = true;
+    try {
+      const { error } = await sb.functions.invoke("delete-account");
+      if (error) throw error;
+      await sb.auth.signOut().catch(() => {});
+      history = []; profile = null; user = null; location.hash = ""; route(); toast("Your account and its data were deleted.");
+    } catch {
+      msg.hidden = false; msg.textContent = `Couldn’t delete the account from here. Email ${email} and it will be deleted by hand.`;
+    }
+    $("deleteAccountYes").disabled = false;
+  });
 
   // ---------- Boot ----------
   window.addEventListener("hashchange", route);

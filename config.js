@@ -5,5 +5,5 @@
 window.CHEAPEST_PLATE_CONFIG = {
   supabaseUrl: "https://pdmvyujstqqqygwhsstr.supabase.co",
   supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBkbXZ5dWpzdHFxcXlnd2hzc3RyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4NTM5NDYsImV4cCI6MjExMTQyOTk0Nn0.9s_evJZ5i8n3vOYqGfkyqP4bjSpheW5CW3T37Y01j7g",
-  google: false           // set to true after enabling the Google provider in Supabase
+  google: true            // the Google provider is switched on in Supabase; set to false to hide the button
 };
