@@ -449,6 +449,10 @@ button, .btn { min-height: 44px; }
 
   <!-- Main app -->
   <div class="view" id="view-app" hidden>
+    <div class="banner" id="importBanner" role="region" aria-label="Items saved in this browser" hidden style="margin-bottom:24px">
+      <span id="importText"></span>
+      <span class="btns"><button type="button" id="importNo">Not now</button><button type="button" class="primary" id="importYes">Move to my account</button></span>
+    </div>
     <section class="intro" id="intro" aria-labelledby="intro-h">
       <h1 id="intro-h">Find the cheapest way to get your food delivered.</h1>
       <p class="lede">Compare what Swiggy, Zomato and other platforms actually charge at checkout.</p>
@@ -570,7 +574,7 @@ button, .btn { min-height: 44px; }
             <li>Each restaurant’s cheapest app is picked, and restaurants are ranked by that price.</li>
             <li id="dThresholds"></li>
             <li>Membership prices are kept apart from non-member prices. Older Swiggy and Zomato reports without membership info aren’t used.</li>
-            <li>A price is shown only when at least <span data-pv="minPeople">3</span> different people reported it, for a whole city or for an area. Reports where a coupon or offer was applied are left out. Only signed-in contributions are shared; guest history stays on its device.</li>
+            <li>A price is shown only when at least <span data-pv="minPeople">3</span> different people reported it, for a whole city or for an area. Prices are rounded to the nearest ₹<span data-pv="priceStep">5</span>. Reports where a coupon or offer was applied, whole orders added with “Log an order”, and reports from accounts less than <span data-pv="accountAgeHours">24</span> hours old are left out. Only signed-in contributions are shared; guest history stays in your browser unless you choose to move it into your account.</li>
           </ol>
         </details>
       </section>
@@ -651,7 +655,7 @@ button, .btn { min-height: 44px; }
 
   <footer class="colophon">
     <p class="meta">Nom Nom — compiled from what you and others enter · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
-    <p class="foot">Delivery apps don’t offer a public price feed, so every figure here comes from a bill someone entered. Public statistics are counts and medians. A figure is shown only when at least <span data-pv="minPeople">3</span> different people contributed to it, for a city or an area. A lowest–highest range needs at least <span data-pv="rangePeople">5</span> people. Recency is shown as “today”, “this week”, “this month” or “earlier”, never an exact date.</p>
+    <p class="foot">Delivery apps don’t offer a public price feed, so every figure here comes from a bill someone entered. Public statistics are counts and medians, and each person counts once. A figure is shown only when at least <span data-pv="minPeople">3</span> different people contributed to it, for a city or an area. Prices are rounded to the nearest ₹<span data-pv="priceStep">5</span>; a lowest–highest range needs at least <span data-pv="rangePeople">5</span> people and an average rating at least <span data-pv="ratingPeople">5</span>. Recency is shown as “today”, “this week”, “this month” or “earlier”, never an exact date.</p>
     <p class="foot">Run by Indranil · <a href="mailto:indranil.reek@gmail.com" data-contact>indranil.reek@gmail.com</a> · Not affiliated with Swiggy, Zomato or any delivery app.</p>
   </footer>
 </div>
@@ -739,8 +743,8 @@ button, .btn { min-height: 44px; }
     const out = { p, mode: p.mode, pay, entered, sum: entered.length ? round2(lines) : null, gap: null, payable: null, status: "empty",
       delivery: num(p.delivery), other, off: num(p.off), eta: num(p.eta), at: p.at || null, src: p.src || null };
     if (p.mode === "quick" || !entered.length) {
-      if (pay !== null) { out.status = "total"; out.payable = pay; }
-      else if (entered.length && p.mode === "detail") out.status = "incomplete";
+      if (pay !== null && pay > 0) { out.status = "total"; out.payable = pay; }
+      else if (pay !== null || (entered.length && p.mode === "detail")) out.status = "incomplete";   // ₹0 is never a price
       return out;
     }
     if (pay !== null) {
@@ -778,16 +782,22 @@ button, .btn { min-height: 44px; }
   }
 
   // ---------- State ----------
-  let state = Object.assign({
+  const freshState = () => ({
     city: "", otherCity: "", area: "", dish: "", variant: "", qty: 1, rest: "",
     enabled: {}, custom: [], perks: {}, coupon: false, prices: JSON.parse(JSON.stringify(EXAMPLE)), example: true
-  }, lsGet(KEY) || {});
+  });
+  let state = Object.assign(freshState(), lsGet(KEY) || {});
   // v2: nothing is prefilled. Clear the city, PIN and sample dish that earlier versions filled in.
   if (!(state.v >= 2)) { state.city = ""; state.otherCity = ""; state.area = ""; if (state.dish === "Chicken biryani") state.dish = ""; if (state.deal) { delete state.deal.city; delete state.deal.area; delete state.deal.otherCity; } state.v = 2; }
   state.perks ||= {}; if (typeof state.variant !== "string") state.variant = ""; if (!(state.qty >= 1)) state.qty = 1;
   // Older saves used { item, delivery, fees, off }. Upgrade in place; the old example data is replaced outright.
   if (state.example && Object.values(state.prices || {}).some(p => p && "fees" in p)) state.prices = JSON.parse(JSON.stringify(EXAMPLE));
   state.prices = Object.fromEntries(Object.entries(state.prices || {}).map(([k, p]) => [k, normalizeEntry(p)]));
+  // Example prices are only ever shown together. Once the person types a real price, the rest of the examples go,
+  // so an example can't end up in a saved comparison. (v3: also clears examples left behind by earlier versions.)
+  const isExampleEntry = (id) => { const p = state.prices[id], e = EXAMPLE[id]; return !!(p && e && !p.at && +p.pay === e.pay); };
+  const dropExamples = () => { Object.keys(EXAMPLE).forEach(id => { if (isExampleEntry(id)) delete state.prices[id]; }); };
+  if (!(state.v >= 3)) { if (!state.example) dropExamples(); state.v = 3; }
   let history = lsGet(HKEY) || [];
   let user = null, profile = null, sb = null;
   const TABS = ["compare", "deal", "discover", "history"];
@@ -824,7 +834,7 @@ button, .btn { min-height: 44px; }
   // Signed in: keep the profile row in step, so a reload doesn't bring the old value back.
   async function persistPerks() {
     if (!sb || !user) return;
-    const row = { id: user.id, name: profile?.name ?? null, swiggy_one: !!state.perks.perkSwiggy, zomato_gold: !!state.perks.perkZomato, updated_at: new Date().toISOString() };
+    const row = { id: user.id, swiggy_one: !!state.perks.perkSwiggy, zomato_gold: !!state.perks.perkZomato, updated_at: new Date().toISOString() };
     const { error } = await sb.from("profiles").upsert(row);
     if (error) toast("Couldn’t update your profile. Your choice is kept in this browser."); else profile = { ...(profile || {}), ...row };
   }
@@ -832,17 +842,25 @@ button, .btn { min-height: 44px; }
   const COLS = "id,created_at,city,dish,variant,restaurant,winner,total,saved,totals,ordered_from,price,rating,review,review_status";
   const fromRow = (r) => ({ id: r.id, at: Date.parse(r.created_at), city: r.city, dish: r.dish, variant: r.variant, rest: r.restaurant, winner: r.winner, total: r.total, saved: r.saved, totals: r.totals || {},
     ordered: r.ordered_from, price: r.price, rating: r.rating, review: r.review, reviewStatus: r.review_status });
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const uuid = () => crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (+c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> +c / 4).toString(16));
+  // Guest items saved before the "source" field existed: a single-app record whose app is both winner and order is a logged order.
+  const sourceOf = (h) => h.source || (h.ordered && h.saved === 0 && h.ordered === h.winner && Object.keys(h.totals || {}).length === 1 ? "log" : "compare");
   const store = {
     cloud: () => !!(sb && user),
     async load() {
       if (!this.cloud()) { history = lsGet(HKEY) || []; return; }
-      const { data, error } = await sb.from("comparisons").select(COLS).order("created_at", { ascending: false }).limit(500);
-      if (error) { toast("Couldn’t load your history. Check your connection."); return; }
-      history = data.map(fromRow);
+      const all = [];
+      for (let from = 0; from < 5000; from += 1000) {
+        const { data, error } = await sb.from("comparisons").select(COLS).order("created_at", { ascending: false }).range(from, from + 999);
+        if (error) { history = []; toast("Couldn’t load your history. Check your connection and reload."); return; }
+        all.push(...data); if (data.length < 1000) break;
+      }
+      history = all.map(fromRow);
     },
     async add(rec) {
-      if (!this.cloud()) { rec.id = String(rec.at) + Math.random().toString(36).slice(2, 6); history.unshift(rec); history.sort((a, b) => b.at - a.at); lsSet(HKEY, history); return rec; }
-      const { data, error } = await sb.from("comparisons").insert({ city: rec.city, area_key: rec.areaKey, dish: rec.dish, variant: rec.variant || null, qty: rec.qty || 1, members: rec.members || [], coupon_applied: !!rec.couponApplied, restaurant: rec.rest, winner: rec.winner,
+      if (!this.cloud()) { rec.id = uuid(); history.unshift(rec); history.sort((a, b) => b.at - a.at); lsSet(HKEY, history); return rec; }
+      const { data, error } = await sb.from("comparisons").insert({ source: rec.source || "compare", city: rec.city, area_key: rec.areaKey, dish: rec.dish, variant: rec.variant || null, qty: rec.qty || 1, members: rec.members || [], coupon_applied: !!rec.couponApplied, restaurant: rec.rest, winner: rec.winner,
         total: rec.total, saved: rec.saved, totals: rec.totals, ordered_from: rec.ordered || null, price: rec.price ?? null,
         rating: rec.rating || null, rated_at: rec.rating ? new Date().toISOString() : null, review: rec.review || null,
         ...(rec.backdated ? { created_at: new Date(rec.at).toISOString() } : {}) }).select(COLS).single();
@@ -869,17 +887,28 @@ button, .btn { min-height: 44px; }
     async clear() {
       if (this.cloud()) { const { error } = await sb.from("comparisons").delete().eq("user_id", user.id); if (error) throw error; }
       history = [];
-      if (!this.cloud()) lsSet(HKEY, history);
+      lsDel(HKEY);   // also anything still waiting in this browser
     },
+    // Moves guest items into the account, only when the person asks. Each item keeps one id, so running this twice
+    // (two tabs, a retry) never creates duplicates.
     async importGuest() {
-      const local = lsGet(HKEY) || [];
-      if (!this.cloud() || !local.length) return;
-      const rows = local.map(h => ({ created_at: new Date(h.at).toISOString(), city: h.city, area_key: h.areaKey || null, dish: h.dish, variant: h.variant || null, qty: h.qty || 1, members: Array.isArray(h.members) ? h.members : null, coupon_applied: !!h.couponApplied, restaurant: h.rest, winner: h.winner,
+      let local = lsGet(HKEY) || [];
+      if (!this.cloud() || !local.length) return 0;
+      if (local.some(h => !UUID_RE.test(h.id || ""))) { local = local.map(h => UUID_RE.test(h.id || "") ? h : { ...h, id: uuid() }); lsSet(HKEY, local); }
+      const rows = local.map(h => ({ id: h.id, source: sourceOf(h), created_at: new Date(h.at).toISOString(), city: h.city || "Not given", area_key: h.areaKey || null, dish: h.dish, variant: h.variant || null, qty: h.qty || 1, members: Array.isArray(h.members) ? h.members : null, coupon_applied: !!h.couponApplied, restaurant: h.rest, winner: h.winner,
         total: h.total, saved: h.saved, totals: h.totals || {}, ordered_from: h.ordered || null, price: h.price ?? null, rating: h.rating || null, review: h.review || null }));
-      const { error } = await sb.from("comparisons").insert(rows);
-      if (!error) { lsDel(HKEY); toast(`Moved ${rows.length} saved item${rows.length > 1 ? "s" : ""} into your account.`); }
+      const { error } = await sb.from("comparisons").upsert(rows, { onConflict: "id", ignoreDuplicates: true });
+      if (error) throw error;
+      lsDel(HKEY);
+      return rows.length;
     }
   };
+  let importDismissed = false;
+  function renderImportBanner() {
+    const n = (lsGet(HKEY) || []).length, show = store.cloud() && n > 0 && !importDismissed && !$("view-app").hidden;
+    $("importBanner").hidden = !show;
+    if (show) $("importText").textContent = `${n} item${n > 1 ? "s were" : " was"} saved in this browser before you signed in. Move ${n > 1 ? "them" : "it"} into your account? Moved items count in anonymous statistics. If ${n > 1 ? "they aren’t" : "it isn’t"} yours, choose “Not now”.`;
+  }
 
   // ---------- Profile ----------
   async function loadProfile() {
@@ -907,6 +936,7 @@ button, .btn { min-height: 44px; }
     if (view !== "app") $("summaryBar").hidden = true;
     renderTopbar(view);
     if (view === "app") { renderAll(); refreshCompareSug(); }
+    renderImportBanner();
     if (view === "profile") renderProfile();
     if (view === "login") renderLogin();
   }
@@ -1090,11 +1120,11 @@ button, .btn { min-height: 44px; }
       }
     }
     let fair = "";
-    const dk = [normName(state.dish), normName(state.variant)].filter(Boolean).join(" — ");
+    const dk = (state.qty > 1 ? state.qty + " × " : "") + [normName(state.dish), normName(state.variant)].filter(Boolean).join(" — ");
     const typ = best && normName(state.dish) && cityStats && (cityStats.dishes || []).find(x => normName(x.name) === dk && x.typical_price);
     if (typ) {
       const diff = best.b.payable - typ.typical_price;
-      fair = `<p class="fair">Logged orders in ${esc(cityName())} put this at about ${money(typ.typical_price)} (median of ${typ.orders} contribution${typ.orders > 1 ? "s" : ""}). ` +
+      fair = `<p class="fair">Logged orders in ${esc(cityName())} put this at about ${money(typ.typical_price)} (median of ${typ.people} people, rounded to ₹${PV.priceStep}). ` +
         (Math.abs(diff) < 10 ? "Today’s price is about the same." : diff < 0 ? `Today’s is <b>${money(-diff)} lower</b>.` : `Today’s is <b>${money(diff)} higher</b>.`) + `</p>`;
     }
     $("extra").innerHTML = est + fair;
@@ -1121,7 +1151,7 @@ button, .btn { min-height: 44px; }
     $("orderLabel").textContent = areaLabel() || "";
     $("exampleBanner").hidden = !state.example;
     const sig = compareSig();
-    $("saveBtn").disabled = priced.length < 2 || state.example || sig === lastSavedSig || !hasCity();
+    $("saveBtn").disabled = saving || priced.length < 2 || state.example || sig === lastSavedSig || !hasCity();
     $("saveBtn").textContent = sig === lastSavedSig ? "Saved" : "Save comparison";
     $("orderBtn").disabled = !priced.length || state.example || !hasCity();
     $("cityNeeded").hidden = hasCity() || state.example || !priced.length;
@@ -1142,7 +1172,8 @@ button, .btn { min-height: 44px; }
       : `${esc(priced[0].a.name)} <b>${money2(priced[0].b.payable)}</b> <span class="label">${state.example ? "example prices" : "cheapest"} · ${priced.length}/${rows.length} priced</span>`;
   }
   let lastSavedSig = null;
-  const compareSig = () => JSON.stringify([state.city, state.dish.trim(), state.variant.trim(), state.qty, state.rest.trim(), memberList(), !!state.coupon, ranking().priced.map(r => [r.a.id, r.b.payable])]);
+  let saving = false;
+  const compareSig = () => JSON.stringify([state.city, state.otherCity.trim(), areaKey(), state.dish.trim(), state.variant.trim(), state.qty, state.rest.trim(), memberList(), !!state.coupon, ranking().priced.map(r => [r.a.id, r.b.payable])]);
 
   // ---------- Reviewing what OCR or pasted text found ----------
   const REVIEW = [...PARTS, ["pay", "Final amount payable"]];
@@ -1155,7 +1186,7 @@ button, .btn { min-height: 44px; }
     const missing = REVIEW.filter(([k]) => !has(draft[k])).map(([, l]) => l);
     box.innerHTML = `<div class="review">
         <div class="head"><h3 class="serif" style="font-size:22px">Check what was read</h3><span class="label">${src === "screenshot" ? "Read on your device" : "From pasted text"}</span></div>
-        <p class="foot">${src === "screenshot" ? "Your screenshot is processed on your device and never uploaded. " : ""}Reading can be wrong, so compare each line with the bill and correct it. Empty means not found; type 0 if the bill shows none.</p>
+        <p class="foot">${src === "screenshot" ? "Your screenshot is processed on your device and never uploaded. " : ""}${has(found.tip) ? `A tip or donation of ${money2(found.tip)} was left out of the final amount. ` : ""}Reading can be wrong, so compare each line with the bill and correct it. Empty means not found; type 0 if the bill shows none.</p>
         <div class="group">${REVIEW.map(([k, l]) => `<div class="row${has(draft[k]) ? "" : " missing"}"><label for="${esc(id)}-rv-${k}">${l}${k === "off" ? " (−)" : ""}</label>
           <input id="${esc(id)}-rv-${k}" data-rk="${k}" inputmode="decimal" autocomplete="off" placeholder="Not found" value="${esc(draft[k])}"></div>`).join("")}</div>
         <p class="status" data-rvstatus></p>
@@ -1193,7 +1224,7 @@ button, .btn { min-height: 44px; }
     const { priced } = ranking();
     const best = priced[0], worst = priced[priced.length - 1];
     return { at: Date.now(), city: cityName(), areaKey: areaKey(), dish: tidy(state.dish, 80), variant: tidy(state.variant, 60), rest: tidy(state.rest, 80),
-      qty: state.qty || 1, members: memberList(), couponApplied: !!state.coupon,
+      qty: state.qty || 1, members: memberList(), couponApplied: !!state.coupon, source: "compare",
       winner: best.a.name.slice(0, 40), total: Math.round(best.b.payable), saved: Math.round(worst.b.payable - best.b.payable),
       totals: Object.fromEntries(priced.map(r => [r.a.name, Math.round(r.b.payable)])) };
   }
@@ -1227,17 +1258,18 @@ button, .btn { min-height: 44px; }
   }
   async function loadCityStats() {
     if (!sb || !hasCity()) return;
-    const { data, error } = await sb.rpc("popular_stats", { p_city: cityName(), p_days: 90, p_area: null });
-    if (!error) { cityStats = data; renderResult(); }
+    const c = cityName();
+    const { data, error } = await sb.rpc("popular_stats", { p_city: c, p_days: 90, p_area: null });
+    if (!error && c === (hasCity() ? cityName() : "")) { cityStats = data; renderResult(); }
   }
   function listHtml(items, kind) {
-    const max = Math.max(...items.map(i => i.orders), 1);
+    const max = Math.max(...items.map(i => i.people), 1);
     return items.slice(0, 6).map((i, n) => {
-      const bits = [`${i.orders} contribution${i.orders > 1 ? "s" : ""}`];
+      const bits = [people(i.people)];
       if (i.ratings) bits.push(`<span class="rated">★ ${esc(i.rating)}</span>`);
-      const sub = [`${i.people} ${i.people > 1 ? "people" : "person"}`, i.ratings ? `${i.ratings} rating${i.ratings > 1 ? "s" : ""}` : "", kind === "dish" && i.typical_price ? `median ${money(i.typical_price)}` : ""].filter(Boolean).join(" · ");
+      const sub = [`${i.orders} order${i.orders > 1 ? "s" : ""}`, i.ratings ? `rated by ${i.ratings} people` : "", kind === "dish" && i.typical_price ? `median ${money(i.typical_price)}` : ""].filter(Boolean).join(" · ");
       return `<li><span class="rank">${n + 1}</span><span class="nm">${esc(i.name)}</span><span class="ct">${bits.join(" · ")}</span>
-        ${sub ? `<span class="sub">${sub}</span>` : ""}<span class="track" aria-hidden="true"><span class="fillbar" style="width:${(i.orders / max) * 100}%"></span></span></li>`;
+        ${sub ? `<span class="sub">${sub}</span>` : ""}<span class="track" aria-hidden="true"><span class="fillbar" style="width:${(i.people / max) * 100}%"></span></span></li>`;
     }).join("");
   }
   function renderDiscover() {
@@ -1264,10 +1296,9 @@ button, .btn { min-height: 44px; }
       const m = `<p class="empty-note">${disc.err ? "Couldn’t load stats. Retrying shortly." : s !== "all" && !hasCity() ? "No city chosen yet." : s === "area" && !areaKey() ? "No area set yet." : "Loading…"}</p>`;
       $("tiles").innerHTML = ""; $("dishList").innerHTML = m; $("restList").innerHTML = ""; $("reviewList").innerHTML = ""; return;
     }
-    const winners = st.winners || [], wTotal = winners.reduce((x, w) => x + w.wins, 0);
-    const topWin = winners[0];
+    const topWin = (st.winners || [])[0];
     $("tiles").innerHTML = `
-      <div class="fig lead"><span>${topWin ? `Cheapest most often — ${topWin.wins} of ${wTotal} saved comparisons` : "Cheapest most often — no comparisons saved yet"}</span><b>${topWin ? esc(topWin.name) : "—"}</b></div>
+      <div class="fig lead"><span>${topWin && st.comparers ? `Cheapest most often — for ${topWin.people} of ${st.comparers} people who compared apps` : `Cheapest most often — needs ${PV.minPeople} people comparing two or more apps`}</span><b>${topWin ? esc(topWin.name) : "—"}</b></div>
       <div class="fig"><span>Orders contributed · ${esc(per[0].toLowerCase())}</span><b>${st.total ?? "—"}</b></div>
       <div class="fig"><span>${st.people == null ? `Shown once ${PV.minPeople} people contribute` : "Different people contributing"}</span><b>${st.people ?? "—"}</b></div>`;
     $("dishList").innerHTML = (st.dishes || []).length ? listHtml(st.dishes, "dish")
@@ -1382,7 +1413,7 @@ button, .btn { min-height: 44px; }
             <dt>Latest</dt><dd>${esc(lastLine(b.recency))}</dd>
           </dl>
           ${r.apps.length > 1 ? `<p class="lbl">Other apps for this restaurant</p>${appListHtml(r.apps, b.app)}` : `<p class="foot">No other app prices reported for this restaurant yet.</p>`}
-          ${tie ? `<p class="foot"><b>Tie:</b> ${esc(tie.name)} via ${esc(tie.best.app)} has the same median, ${money2(+tie.best.median)}. It’s listed second because it has ${tie.best.contributors < b.contributors ? "fewer contributors" : "older reports"}.</p>` : ""}
+          ${tie ? `<p class="foot"><b>Tie:</b> ${esc(tie.name)} via ${esc(tie.best.app)} has the same median, ${money2(+tie.best.median)}. ${tie.best.contributors < b.contributors ? "It’s listed second because fewer people reported it." : "Prices are rounded, so treat these as equal."}</p>` : ""}
           <div class="btns">${dealLink(b.app, r.name)}</div>
           <p class="foot">These are final checkout prices people reported, not live prices. Check the app before ordering.</p>
         </div>`;
@@ -1454,8 +1485,8 @@ button, .btn { min-height: 44px; }
       <span class="v3">${esc(x.restaurant)} via ${esc(x.app)} · cheapest of ${x.restaurants} restaurant${x.restaurants > 1 ? "s" : ""} · ${people(x.restaurant_contributors)}</span></li>`).join("")
       || none("No restaurant prices reported yet. Name the restaurant when you save a comparison.");
     $("vApps").innerHTML = (v.aggregators || []).map(x => `<li><span class="v1">${esc(x.app)}</span><span class="v2">${x.cheapest_pct}%</span>
-      <span class="v3">cheapest in ${x.cheapest} of ${x.comparisons} comparisons it was in · typically ${x.median_premium_pct}% above the cheapest</span></li>`).join("")
-      || none("Needs comparisons with at least two app prices.");
+      <span class="v3">how often it was cheapest, averaged per person · ${people(x.people)} · typically ${x.median_premium_pct}% above the cheapest</span></li>`).join("")
+      || none("Needs comparisons with at least two app prices from enough people.");
     $("vValue").innerHTML = (v.best_value || []).map(x => `<li><span class="v1">${esc(x.restaurant)}</span><span class="v2">−${x.below_typical_pct}%</span>
       <span class="v3">below the typical price for the same dish · ${x.dishes} dish${x.dishes > 1 ? "es" : ""} · ${people(x.contributors)}</span></li>`).join("")
       || none("Needs the same dish reported at two or more restaurants.");
@@ -1559,6 +1590,8 @@ button, .btn { min-height: 44px; }
     return tessLoad ||= new Promise((res, rej) => {
       const s = document.createElement("script");
       s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+      // The page holds sign-in tokens, so the reader must be exactly this file or it doesn't run.
+      s.integrity = "sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F"; s.crossOrigin = "anonymous";
       s.onload = () => res(window.Tesseract); s.onerror = () => { tessLoad = null; rej(new Error("load")); };
       document.head.appendChild(s);
     });
@@ -1568,31 +1601,35 @@ button, .btn { min-height: 44px; }
   function parseOcrText(raw) {
     const text = raw.replace(/[|]/g, " ").replace(/(^|[\s\-−])[%X¥F£€?](?=\d)/gm, "$1₹").replace(/(^|\s)[Rr][sS]\.?\s?(?=\d)/gm, "$1₹").replace(/[Oo](?=\d{2})/g, "0");
     const entries = billEntries(text);
-    const parts = entries.filter(e => e.kind !== "eta");
+    const parts = entries.filter(e => e.kind !== "eta" && e.kind !== "tip");
+    const tip = round2(entries.filter(e => e.kind === "tip").reduce((t, e) => t + e.v, 0));   // in "To Pay", but not a price
     const eta = entries.filter(e => e.kind === "eta").map(e => e.v).pop() ?? null;
     if (!parts.some(e => e.kind === "toPay") || !parts.some(e => e.kind === "item") || parts.length > 10) return sumEntries(entries);
     // A line the bill doesn't show stays "not found", never ₹0.
-    const onlyFound = (p, ps) => { const o = { eta: p.eta }; ps.forEach(e => o[e.kind === "toPay" ? "pay" : e.kind] = round2(p[e.kind])); return o; };
+    const onlyFound = (p, ps) => { const o = { eta: p.eta }; ps.forEach(e => o[e.kind === "toPay" ? "pay" : e.kind] = round2(e.kind === "toPay" ? p.toPay - tip : p[e.kind])); if (tip) o.tip = tip; return o; };
     const intLen = (r) => r.split(".")[0].replace(/,/g, "").length;
     const dropFirst = (r) => parseFloat(r.replace(/,/g, "").slice(1));
-    const opts = parts.map(e => [{ v: e.v, cost: 0 }].concat(!e.hasRupee && intLen(e.raw) >= 3 ? [{ v: dropFirst(e.raw), cost: 1 }] : []));
+    // A dropped "₹" usually comes back as a leading 2, 3 or 7.
+    const opts = parts.map(e => [{ v: e.v, cost: 0 }].concat(!e.hasRupee && intLen(e.raw) >= 3 && /^[237]/.test(e.raw) ? [{ v: dropFirst(e.raw), cost: 1 }] : []));
     const subseq = (small, big) => { let i = 0; for (const ch of big) if (ch === small[i]) i++; return i === small.length; };
     const totalOf = (vals) => {
       const p = { item: null, delivery: 0, platform: 0, packaging: 0, gst: 0, off: 0, toPay: null, eta };
       parts.forEach((e, i) => { const v = vals[i]; if (e.kind === "item") p.item = v; else if (e.kind === "toPay") p.toPay = v; else p[e.kind] += v; });
       return p;
     };
-    const gapOf = (p) => p.toPay - (p.item + p.delivery + p.platform + p.packaging + p.gst - p.off);
-    // Direct readings beat solved ones; among equals, the smaller bill wins (a dropped "₹" only ever adds digits).
+    const gapOf = (p) => p.toPay - tip - (p.item + p.delivery + p.platform + p.packaging + p.gst - p.off);
+    // A reading that adds up as read always beats a repaired one; among repairs of equal cost the smaller bill wins
+    // (a dropped "₹" only ever adds digits). Solved readings are a last resort.
     let best = null, solvedBest = null;
     const size = (p) => p.item + p.delivery + p.platform + p.packaging + p.gst + p.off;
     const better = (cur, p, cost) => {
       if (!cur) return true;
+      if (cost !== cur.cost) return cost < cur.cost;
       if (Math.abs(p.toPay - cur.p.toPay) > 0.5) return p.toPay < cur.p.toPay;
       if (Math.abs(size(p) - size(cur.p)) > 0.5) return size(p) < size(cur.p);
       return cost < cur.cost;
     };
-    const sane = (p) => p.item !== null && p.toPay !== null && p.item > 0 && p.toPay > 0 && p.item <= p.toPay + p.off + 1 &&
+    const sane = (p) => p.item !== null && p.toPay !== null && p.item > 0 && p.toPay - tip > 0 && p.item <= p.toPay + p.off + 1 &&
       p.delivery <= p.toPay && p.platform + p.packaging + p.gst <= p.toPay && p.off <= p.item;
     const consider = (p, cost) => { if (sane(p) && better(best, p, cost)) best = { p, cost }; };
     const considerSolved = (p, cost) => { if (sane(p) && better(solvedBest, p, cost)) solvedBest = { p, cost }; };
@@ -1645,13 +1682,14 @@ button, .btn { min-height: 44px; }
       const neg = !!(m[1] || m[3]), raw = m[4], v = parseFloat(raw.replace(/,/g, "")), hasRupee = !!m[2];
       let kind = null;
       if (/min/.test(lab) && /deliver|arriv|eta/.test(lab) && v < 180) kind = "eta";
-      else if (/to\s*pay|grand total|total payable|amount payable|bill total|order total|net payable/.test(lab)) kind = "toPay";
+      else if (/\btips?\b|donat|feeding india|charity|contribution to/.test(lab)) kind = "tip";
+      else if (/to\s*pay|grand total|total payable|amount payable|bill total|order total|net payable|^total( amount)?$/.test(lab)) kind = "toPay";
       else if (/item\s*total|subtotal|sub total|items total|item price/.test(lab)) kind = "item";
       else if (/discount|coupon|offer|saving|promo|cashback|off\b|swiggy\s*one|one\s*(member|benefit)|gold\s*(benefit|discount)|membership|free\s*delivery/.test(lab) || neg) kind = "off";
       else if (/deliver|distance|surge|rain|late night/.test(lab)) kind = "delivery";
       else if (/platform/.test(lab)) kind = "platform";
       else if (/packag|packing|container/.test(lab)) kind = "packaging";
-      else if (/gst|tax|restaurant charge|handling|service|convenience|fee|charge/.test(lab)) kind = "gst";
+      else if (/gst|tax|restaurant charge|handling|service|convenience|\bfees?\b|charge/.test(lab)) kind = "gst";
       if (kind) out.push({ kind, v, raw, hasRupee });
     }
     return out;
@@ -1662,6 +1700,7 @@ button, .btn { min-height: 44px; }
       const k = e.kind === "toPay" ? "pay" : e.kind;
       if (k === "item" || k === "pay" || k === "eta") out[k] = e.v; else out[k] = round2((out[k] || 0) + e.v);
     }
+    if (has(out.pay) && has(out.tip)) out.pay = round2(out.pay - out.tip);   // tips and donations aren't part of the price
     return out;
   }
   function parseBillText(text) { return sumEntries(billEntries(text)); }
@@ -1674,8 +1713,9 @@ button, .btn { min-height: 44px; }
     if (next) { e.preventDefault(); setTab(next); $("tab-" + next).focus(); }
   });
   $("city").addEventListener("change", e => { state.city = e.target.value; disc.stats = null; cityStats = null; renderAll(); loadCityStats(); refreshCompareSug(); });
-  $("otherCity").addEventListener("input", e => { state.otherCity = e.target.value; renderResult(); save(); sugSoon(refreshCompareSug); });
-  $("area").addEventListener("input", e => { state.area = e.target.value; save(); disc.stats = null; });
+  let statsTimer;
+  $("otherCity").addEventListener("input", e => { state.otherCity = e.target.value; cityStats = null; renderResult(); save(); sugSoon(refreshCompareSug); clearTimeout(statsTimer); statsTimer = setTimeout(loadCityStats, 600); });
+  $("area").addEventListener("input", e => { state.area = e.target.value; save(); disc.stats = null; renderResult(); });
   $("area").addEventListener("change", () => { if (tab === "discover") loadDiscover(); });
   $("dish").addEventListener("input", e => { state.dish = e.target.value; renderResult(); save(); sugSoon(refreshCompareSug); });
   $("couponApplied").addEventListener("change", e => { state.coupon = e.target.checked; renderResult(); save(); });
@@ -1696,10 +1736,14 @@ button, .btn { min-height: 44px; }
       else if (k !== "note") v = cleanAmount(v);
       else v = v.slice(0, 80);
       if (v !== inp.value) inp.value = v;
+      // First real price: every example value goes, including the rest of this app's example bill.
+      const firstReal = state.example;
+      if (firstReal) { const mode = state.prices[id]?.mode; state.example = false; dropExamples(); if (mode) state.prices[id] = { mode }; }
       const p = state.prices[id] = normalizeEntry(state.prices[id]);
       p[k] = k === "note" ? v : v === "" ? "" : +v;
       p.at = Date.now(); p.src = "manual";
-      state.example = false; renderResult(); save();
+      if (firstReal) { const fid = inp.id; rerenderOpenBill(); const el = $(fid); if (el) { el.focus(); el.setSelectionRange?.(el.value.length, el.value.length); } }
+      renderResult(); save();
       return;
     }
     const rv = e.target.closest("input[data-rk]");
@@ -1757,7 +1801,8 @@ button, .btn { min-height: 44px; }
       const box = card.querySelector("[data-review]"), draft = box._draft, b = billOf(draft);
       if (b.status === "empty") { updateReviewStatus(box); return; }
       state.prices[id] = { ...draft, mode: "detail", at: Date.now(), src: box.dataset.src };
-      state.example = false; save(); rerenderOpenBill(); renderResult();
+      if (state.example) { state.example = false; dropExamples(); }
+      save(); rerenderOpenBill(); renderResult();
       const st = card.querySelector("[data-status]"); st.className = "status" + (rankable(b) ? "" : " err");
       st.textContent = rankable(b) ? `Saved as “${STATUS[b.status]}”.` : "Saved as “Incomplete”. Add the final amount payable to rank it.";
     }
@@ -1774,14 +1819,15 @@ button, .btn { min-height: 44px; }
     $("newApp").value = ""; renderChips(); renderBills(); renderResult(); save();
   });
   $("clearEx").addEventListener("click", () => { state.prices = {}; state.example = false; renderBills(); renderResult(); save(); });
+  const saveError = (err) => /entries a day/.test(err?.message || "") ? `You’ve reached today’s limit of ${PV.savesPerDay} saves.`
+    : /20 reviews/.test(err?.message || "") ? "You can post up to 20 reviews a day." : "Couldn’t save. Check your connection and try again.";
   $("saveBtn").addEventListener("click", async () => {
-    if (ranking().priced.length < 2) return;
-    $("saveBtn").disabled = true;
     const sig = compareSig();
-    if (sig === lastSavedSig) return;
+    if (saving || ranking().priced.length < 2 || sig === lastSavedSig) return;
+    saving = true; $("saveBtn").disabled = true;
     try { await store.add(comparisonRecord()); lastSavedSig = sig; $("saveStatus").textContent = store.cloud() ? "Saved to your account" : "Saved in this browser"; }
-    catch { $("saveStatus").textContent = "Couldn’t save. Check your connection and try again."; }
-    renderResult();
+    catch (err) { $("saveStatus").textContent = saveError(err); }
+    saving = false; renderResult();
   });
   $("orderBtn").addEventListener("click", () => {
     const p = $("orderPanel"); p.hidden = !p.hidden;
@@ -1797,7 +1843,11 @@ button, .btn { min-height: 44px; }
     if (e.target.closest("#orderSave")) {
       const { priced } = ranking(); if (!priced.length) return;
       const chosen = priced.find(r => r.a.name === orderDraft.app) || priced[0];
-      const rec = Object.assign(comparisonRecord(), { ordered: chosen.a.name.slice(0, 40), price: Math.round(chosen.b.payable), rating: orderDraft.rating || null, review: $("orderReview").value.trim().slice(0, 280) || null });
+      // What ordering saved you is against the dearest app, from the app you actually used. If this comparison was
+      // just saved, its saving is already counted, so the order adds none.
+      const worst = priced[priced.length - 1].b.payable, already = compareSig() === lastSavedSig;
+      const rec = Object.assign(comparisonRecord(), { ordered: chosen.a.name.slice(0, 40), price: Math.round(chosen.b.payable), rating: orderDraft.rating || null, review: $("orderReview").value.trim().slice(0, 280) || null,
+        saved: already ? 0 : Math.max(0, Math.round(worst - chosen.b.payable)) });
       $("orderSave").disabled = true;
       try {
         const saved = await store.add(rec);
@@ -1805,7 +1855,7 @@ button, .btn { min-height: 44px; }
         $("saveStatus").innerHTML = !store.cloud() ? (configured ? `Saved here. <a href="#login" style="color:var(--tint)">Sign in</a> to count it.` : "Saved")
           : saved.review && saved.reviewStatus !== "ok" ? `<span style="color:var(--warn)">Order saved. Review hidden: it may contain abuse or personal details.</span>` : "Order saved";
         disc.stats = null; loadCityStats();
-      } catch (err) { $("saveStatus").textContent = /20 reviews/.test(err?.message || "") ? "You can post up to 20 reviews a day." : "Couldn’t save. Try again."; }
+      } catch (err) { $("saveStatus").textContent = saveError(err); }
       $("orderSave").disabled = false;
     }
   });
@@ -1827,10 +1877,10 @@ button, .btn { min-height: 44px; }
     if (picked > today && !isToday) { st.textContent = "The date can’t be in the future."; return; }
     const rec = { at: isToday ? Date.now() : picked.getTime(), backdated: !isToday, city: hasCity() ? cityName() : "Not given", areaKey: hasCity() ? areaKey() : null,
       dish: tidy($("lgDish").value, 80), variant: "", rest: tidy($("lgRest").value, 80), qty: 1, members: memberList(), couponApplied: $("lgCoupon").checked,
-      winner: app, total: amt, saved: 0, totals: { [app]: amt }, ordered: app, price: amt };
+      winner: app, total: amt, saved: 0, totals: { [app]: amt }, ordered: app, price: amt, source: "log" };
     $("lgSave").disabled = true; st.textContent = "Saving…";
     try { await store.add(rec); closeLogForm(); renderHistory(); toast(`Logged ${money(amt)} on ${app}`); }
-    catch { st.textContent = "Couldn’t save. Check your connection and try again."; }
+    catch (err) { st.textContent = saveError(err); }
     $("lgSave").disabled = false;
   });
 
@@ -1849,6 +1899,8 @@ button, .btn { min-height: 44px; }
       if (error) { toast("Couldn’t report that. Try again."); rep.disabled = false; return; }
       if (data === "own") { toast("That’s your own review."); rep.disabled = false; return; }
       if (data === "already") { toast("You’ve already reported this review."); rep.textContent = "Reported"; return; }
+      if (data === "new") { toast(`New accounts can report reviews after ${PV.accountAgeHours} hours.`); rep.disabled = false; return; }
+      if (data === "limit") { toast(`You can report up to ${PV.reportsPerDay} reviews a day.`); rep.disabled = false; return; }
       toast(data === "hidden" || data === "missing" ? "Thanks. That review is hidden." : `Thanks for reporting. A review is hidden once ${PV.reportsToHide} different people report it.`);
       rep.textContent = "Reported";
       if (data === "hidden" || data === "missing") loadDiscover();
@@ -1941,7 +1993,20 @@ button, .btn { min-height: 44px; }
   $("clearYes").addEventListener("click", async () => {
     try { await store.clear(); toast("History deleted"); renderProfile(); } catch { toast("Couldn’t delete your history. Try again."); }
   });
-  $("signOutBtn").addEventListener("click", async () => { await sb.auth.signOut(); toast("Signed out"); });
+  // After signing out or deleting the account, nothing of that person's is left in this browser for the next one:
+  // memberships, city and PIN, typed bills, budget, the last search. Guest items they chose not to move stay.
+  function resetLocal() {
+    lsDel(KEY); state = freshState(); state.v = 3;
+    deal = null; lastSavedSig = null; cityStats = null; openBill = null; importDismissed = false;
+    disc.stats = null; disc.reviews = null; valueData = null; $("dealResults").innerHTML = "";
+    save(); route();
+  }
+  $("signOutBtn").addEventListener("click", async () => {
+    let { error } = await sb.auth.signOut();
+    if (error) ({ error } = await sb.auth.signOut({ scope: "local" }));
+    if (error) { toast("Couldn’t sign out. Try again, or clear this site’s data in your browser."); return; }
+    resetLocal(); toast("Signed out. Your settings were cleared from this browser.");
+  });
   $("deleteAccountBtn").addEventListener("click", () => { $("deleteAccountConfirm").hidden = false; $("deleteAccountMsg").hidden = true; $("deleteAccountNo").focus(); });
   $("deleteAccountNo").addEventListener("click", () => { $("deleteAccountConfirm").hidden = true; $("deleteAccountBtn").focus(); });
   $("deleteAccountYes").addEventListener("click", async () => {
@@ -1950,8 +2015,8 @@ button, .btn { min-height: 44px; }
     try {
       const { error } = await sb.functions.invoke("delete-account");
       if (error) throw error;
-      await sb.auth.signOut().catch(() => {});
-      history = []; profile = null; user = null; location.hash = ""; route(); toast("Your account and its data were deleted.");
+      await sb.auth.signOut({ scope: "local" }).catch(() => {});
+      history = []; profile = null; user = null; location.hash = ""; resetLocal(); toast("Your account and its data were deleted, here and in the database.");
     } catch {
       msg.hidden = false; msg.textContent = `Couldn’t delete the account from here. Email ${email} and it will be deleted by hand.`;
     }
@@ -1961,14 +2026,23 @@ button, .btn { min-height: 44px; }
   // ---------- Boot ----------
   window.addEventListener("hashchange", route);
   async function onSession(session) {
-    const was = user && user.id;
-    user = session ? session.user : null;
-    if (user && user.id !== was) {
-      await loadProfile(); await store.importGuest(); await store.load();
+    const was = user && user.id, next = session ? session.user : null;
+    if (next && next.id === was) { user = next; return; }   // token refresh or tab back in focus: keep work in progress
+    user = next;
+    if (user) {
+      await loadProfile(); await store.load();
       if (location.hash === "#login") location.hash = "";
-    } else if (!user) { profile = null; history = lsGet(HKEY) || []; }
+    } else { profile = null; history = lsGet(HKEY) || []; }
     route();
   }
+  $("importYes").addEventListener("click", async () => {
+    $("importYes").disabled = true;
+    try { const n = await store.importGuest(); await store.load(); route(); if (n) toast(`Moved ${n} item${n > 1 ? "s" : ""} into your account.`); }
+    catch (err) { toast(/entries a day/.test(err?.message || "") ? "Too many items to move today. Try again tomorrow." : "Couldn’t move them. They’re still in this browser."); }
+    $("importYes").disabled = false; renderImportBanner();
+  });
+  $("importNo").addEventListener("click", () => { importDismissed = true; renderImportBanner(); });
+  window.addEventListener("storage", e => { if (e.key === HKEY) renderImportBanner(); });   // moved in another tab
   startDiscoverTimer();
   loadCityStats();
   if (sb) {

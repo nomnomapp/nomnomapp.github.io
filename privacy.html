@@ -51,6 +51,7 @@ th { font-weight: 600; width: 36%; }
 
   <h2>If you sign in</h2>
   <p>Signing in with an email link gives us your email address.<span id="googleNote" hidden> Signing in with Google gives us your email address and the name on your Google profile; we don't ask Google for anything else.</span> We use these only to keep your history in sync across devices and to show your name on your profile.</p>
+  <p>If this browser has items you saved before signing in, we ask before moving them into your account. Nothing is moved unless you choose to.</p>
 
   <h2>What we save</h2>
   <ul>
@@ -64,18 +65,20 @@ th { font-weight: 600; width: 36%; }
   <h2>What others can see</h2>
   <p>Nobody can see your account, email or history. Public statistics show only counts and medians across people:</p>
   <ul>
-    <li>A figure appears only when at least <span data-pv="minPeople">3</span> different people contributed to it, for a whole city or for an area.</li>
-    <li>The lowest and highest single report appear only when at least <span data-pv="rangePeople">5</span> people contributed.</li>
-    <li>Recency is shown as “today”, “this week”, “this month” or “earlier”, never an exact date.</li>
+    <li>A figure appears only when at least <span data-pv="minPeople">3</span> different people contributed to it, for a whole city or for an area. Each person counts once, however many times they save.</li>
+    <li>Prices are rounded to the nearest ₹<span data-pv="priceStep">5</span>. The lowest and highest single report appear only when at least <span data-pv="rangePeople">5</span> people contributed, and an average rating only when at least <span data-pv="ratingPeople">5</span> people rated.</li>
+    <li>Recency is shown as “today”, “this week”, “this month” or “earlier”, never an exact date. Time periods are fixed (last 24 hours, 7, 30 or 90 days, all time).</li>
+    <li>Contributions from accounts less than <span data-pv="accountAgeHours">24</span> hours old aren't counted yet. Entries where a coupon or offer was applied, and whole orders added with “Log an order”, aren't used as prices.</li>
+    <li>Names that look like phone numbers, links, email addresses or abuse are never shown publicly, even if you type them into the dish, restaurant or app fields.</li>
   </ul>
-  <p>Reviews are shown without your name. A review is <strong>hidden</strong> if our filter flags abuse or personal details, or once <span data-pv="reportsToHide">3</span> different signed-in people report it. You can't report your own review. A hidden review stays hidden until I've checked it.</p>
+  <p>Reviews are shown without your name. A review is <strong>hidden</strong> if our filter flags abuse or personal details, or once <span data-pv="reportsToHide">3</span> different signed-in people report it. You can't report your own review, accounts less than <span data-pv="accountAgeHours">24</span> hours old can't report, and one account can report up to <span data-pv="reportsPerDay">10</span> reviews a day. A hidden review stays hidden until I've checked it, even if it's edited. Reviews are only listed for an area once at least <span data-pv="minPeople">3</span> different people have reviewed there.</p>
   <p>When you type a dish, menu item or restaurant name, that name (not your prices, dates or identity) may be suggested to other people in the same city so spellings match. Don't put personal details in those fields.</p>
 
   <h2>Other companies your browser contacts</h2>
   <p>There are no analytics, advertising or tracking scripts. Fonts and scripts are served from this site. These are the only other requests:</p>
   <div class="scroll"><table>
     <tr><th>GitHub Pages</th><td>Hosts this site, so GitHub sees your IP address and the pages you request, like any web host.</td></tr>
-    <tr><th>Supabase</th><td>Our database and sign-in. On every visit your browser asks it which sign-in methods exist and, once you pick a city, for public statistics. When you sign in or save, your data goes there.</td></tr>
+    <tr><th>Supabase</th><td>Our database and sign-in. On every visit your browser asks it which sign-in methods exist and, when you pick a city or open Discover, for public statistics. When you sign in or save, your data goes there.</td></tr>
     <tr><th>Google</th><td>Only if you choose “Continue with Google”.</td></tr>
     <tr><th>jsDelivr and the Tesseract.js data host</th><td>Only if you use “From screenshot”. Your browser downloads the text reader (about 7 MB) and its language data. The image itself stays on your device.</td></tr>
     <tr><th>Swiggy, Zomato, magicpin, Zepto, Google Search</th><td>Only if you click a link to them.</td></tr>
@@ -89,7 +92,7 @@ th { font-weight: 600; width: 36%; }
     <li><code>nomnom-tab</code>: the tab you last used.</li>
     <li>If you're signed in, Supabase also keeps your sign-in session there.</li>
   </ul>
-  <p>Clearing site data in your browser removes all of it.</p>
+  <p>Signing out, or deleting your account, clears the first item from this browser. Items you saved while signed out stay until you move them into an account or delete them. Clearing site data in your browser removes all of it.</p>
 
   <h2>How long we keep it</h2>
   <p>Saved comparisons, orders, reviews and your profile are kept until you delete them or delete your account. There is no automatic expiry. Deleting removes them from the live database straight away. Supabase may hold routine backups for a limited time afterwards.</p>

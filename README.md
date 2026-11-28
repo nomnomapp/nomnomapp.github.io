@@ -37,19 +37,23 @@ All of it runs in the database (`find_deals()` in `migrations/002_find_a_deal.sq
 8. **Memberships:** each comparison now records the memberships the contributor had when saving (`members`). Searches can use non-member prices, prices with your memberships, or both side by side. Member and non-member prices are never pooled; older Swiggy and Zomato reports without membership info aren't used rather than guessed.
 9. **Privacy:** see *Privacy rules* below. Contributor ids and individual rows never leave the database; the internal row function can't be called from the API.
 
-Only comparisons saved by signed-in users count. Guest history stays on its device.
+Only comparisons saved by signed-in users count. Guest history stays in the browser unless the person chooses to move it into their account after signing in.
 
 ## Privacy rules
 
-One set of numbers, kept in [`thresholds.js`](thresholds.js) for the web side and enforced independently in the database (`privacy_min_people()`, `privacy_range_min_people()`, `review_report_threshold()` in migrations 004 and 005). `tests/privacy.test.mjs` fails if the two drift apart. The pages' wording (methodology list, footer, privacy and terms pages) is filled from `thresholds.js`.
+One set of numbers, kept in [`thresholds.js`](thresholds.js) for the web side and enforced independently in the database (`nomnom_settings()` in migration 006 lists them). `tests/privacy.test.mjs` fails if the two drift apart. The pages' wording (methodology list, footer, privacy and terms pages) is filled from `thresholds.js`.
 
-- Every public figure, for a whole city or for an area, needs at least **3 different people**.
-- The lowest and highest single report are shown only with at least **5 people**.
-- Recency is a coarse label (*today*, *this week*, *this month*, *earlier*), never a timestamp. Reviews get the same.
-- Entries flagged *A coupon or offer was applied* never reach public figures.
-- A review is **hidden** (`review_status = 'pending_review'`) once **3 different signed-in people** report it; authors can't report their own, and one account counts once. It stays hidden, even if edited, until you restore it (see *Moderating reviews*).
-- The browser can't loosen any of this: thresholds sent by the page can only be raised.
-- Row level security limits every signed-in person to their own rows, and the anon role has no direct table access at all. Public figures come only from the functions `popular_stats`, `value_stats`, `find_deals`, `recent_reviews` and `name_suggestions`.
+- Every public figure, for a whole city or for an area, needs at least **3 different people**, and **each person counts once** however many rows they save.
+- Public prices are **rounded to the nearest ₹5**. The lowest and highest single report need **5 people**; an average rating needs **5 people** and is rounded to the half star.
+- Time periods are fixed (24 hours, 7, 30, 90 days, all time) and windows move on the hour, so results can't be differenced day by day. Recency is a coarse label (*today*, *this week*, *this month*, *earlier*). The browser can't change any threshold or grading number.
+- Contributions from accounts **less than 24 hours old** aren't counted yet.
+- Entries flagged *A coupon or offer was applied*, whole orders added with *Log an order* (`source = 'log'`), and rows whose names fail the abuse / personal-details filter (`names_public = false`) never reach public figures.
+- A review is **hidden** (`review_status = 'pending_review'`) once **3 different signed-in people** report it; authors can't report their own, one account counts once, accounts under 24 hours old can't report, and one account can report 10 reviews a day. It stays hidden, even if edited or cleared and re-posted, until you restore it.
+- Reviews filtered by area need 3 different reviewers in that area.
+- Row level security limits every signed-in person to their own rows; the anon role has no direct table access; signed-in users can only write the columns the site uses (moderation and system columns are trigger-owned). Public figures come only from `popular_stats`, `value_stats`, `find_deals`, `recent_reviews` and `name_suggestions`.
+- Limits on new rows: up to 12 apps per comparison, app names up to 40 characters, prices ₹0–₹1,00,000, 200 saves per account per day.
+
+**What this can't stop:** accounts are free, so someone with several throwaway accounts can still form a "3-person" group around one real person. Rounding, the account-age rule and the fixed periods make that much less precise, not impossible.
 
 ## Moderating reviews
 
@@ -78,7 +82,7 @@ Until it's deployed the button shows a message pointing people to the contact em
 Sign-in and saved history use a free [Supabase](https://supabase.com) project. Until `config.js` is filled in, the site runs in guest mode.
 
 1. Create a free project at supabase.com.
-2. Open **SQL Editor**, paste the contents of [`schema.sql`](schema.sql) and run it, then run the migrations in order: [`002_find_a_deal.sql`](migrations/002_find_a_deal.sql), [`003_spending.sql`](migrations/003_spending.sql), [`004_privacy_hardening.sql`](migrations/004_privacy_hardening.sql), [`005_review_moderation.sql`](migrations/005_review_moderation.sql). (Existing projects: run only the ones you haven't.) This creates the `profiles` and `comparisons` tables with row level security, so each person can only see their own data, plus the functions that serve the anonymous statistics. Everything is safe to run again. Run 004 before publishing the matching site update: the site saves a new `coupon_applied` column and reads the new response shapes.
+2. Open **SQL Editor**, paste the contents of [`schema.sql`](schema.sql) and run it, then run the migrations in order: [`002_find_a_deal.sql`](migrations/002_find_a_deal.sql), [`003_spending.sql`](migrations/003_spending.sql), [`004_privacy_hardening.sql`](migrations/004_privacy_hardening.sql), [`005_review_moderation.sql`](migrations/005_review_moderation.sql), [`006_review_fixes.sql`](migrations/006_review_fixes.sql). (Existing projects: run only the ones you haven't.) This creates the `profiles` and `comparisons` tables with row level security, so each person can only see their own data, plus the functions that serve the anonymous statistics. Everything is safe to run again. Run each migration before publishing the matching site update: the site writes the new columns (`coupon_applied` in 004, `source` in 006) and reads the new response shapes.
 3. In **Authentication → URL Configuration**, set **Site URL** to `https://indranil-sscu.github.io/nom-nom/` and add the same URL under **Redirect URLs**.
 4. Google sign-in (recommended, so anyone can sign in): see *Turning on Google sign-in* below. The page shows the Google button by itself once the provider is on.
 5. In **Project Settings → API**, copy the **Project URL** and the **anon public** key into `config.js`, then commit and push.
@@ -115,6 +119,7 @@ Keep the client secret in Supabase only, never in this repo.
 - `migrations/003_spending.sql`: guards order dates for *Log an order* and removes home city and PIN from profiles
 - `migrations/004_privacy_hardening.sql`: the privacy floor, coarse recency, coupon exclusion, name matching, suggestions, and closes direct anon access
 - `migrations/005_review_moderation.sql`: three-report hiding, `pending_review`, and the operator's restore tools
+- `migrations/006_review_fixes.sql`: fixes from the critical review (column lockdown, report limits, rounding, fixed periods, per-person counting, name filter, row limits, faster queries)
 - `tests/`: `npm install && npm test` runs the bill-calculation, ranking (migration 002 baseline), spending, and privacy and moderation tests (the schema and every migration loaded into an in-memory Postgres via PGlite). The site itself has no dependencies.
 
 ## Why prices aren't fetched automatically
