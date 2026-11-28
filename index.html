@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}img{max-width:100%}</style>
+</head>
+<body>
+<title>Cheapest Plate</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one narrow column of iOS-style grouped sections; the ranked result strip is the signature. */
+:root {
+  --ground: #F2F2F5;      /* grouped background, slight cool bias */
+  --surface: #FFFFFF;     /* cells */
+  --ink: #111114;         /* primary text, 18.6:1 on surface */
+  --ink-2: #5E5E66;       /* secondary text, 6.1:1 on surface */
+  --hair: rgba(60,60,67,.18);
+  --fill: #EDEDF1;        /* input + bar track */
+  --tint: #0A5FD1;        /* controls, links, 5.9:1 on surface */
+  --save: #157A3E;        /* cheapest / savings only, 5.6:1 on surface */
+  --save-soft: #E3F3E8;
+  --warn: #9A5B00;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, system-ui, sans-serif;
+  --r: 12px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --ground: #000000; --surface: #1C1C1E; --ink: #F2F2F7; --ink-2: #A1A1AA; --hair: rgba(84,84,88,.6);
+  --fill: #2C2C2E; --tint: #4C9BFF; --save: #3DD17A; --save-soft: rgba(61,209,122,.14); --warn: #FFB340; color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --ground: #000000; --surface: #1C1C1E; --ink: #F2F2F7; --ink-2: #A1A1AA; --hair: rgba(84,84,88,.6);
+  --fill: #2C2C2E; --tint: #4C9BFF; --save: #3DD17A; --save-soft: rgba(61,209,122,.14); --warn: #FFB340; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--ground); color: var(--ink); font: 17px/1.4 var(--font);
+  -webkit-font-smoothing: antialiased;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px 64px;
+}
+main { max-width: 620px; margin: 0 auto; display: grid; gap: 28px; }
+h1 { font: 700 34px/1.15 var(--font-display); letter-spacing: -.02em; margin: 8px 0 4px; text-wrap: balance; }
+.lede { color: var(--ink-2); margin: 0; max-width: 52ch; }
+section { display: grid; gap: 8px; }
+.cap { font-size: 13px; color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; padding-left: 16px; margin: 0; }
+.foot { font-size: 13px; color: var(--ink-2); padding-inline: 16px; margin: 0; }
+.group { background: var(--surface); border-radius: var(--r); overflow: hidden; }
+.row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 16px; position: relative; }
+.row + .row::before, .sep::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: .5px solid var(--hair); }
+.sep { position: relative; }
+.row label { flex: 0 0 auto; min-width: 92px; }
+.row input, .row select {
+  flex: 1; min-width: 0; font: inherit; color: var(--ink); background: transparent; border: 0;
+  text-align: right; padding: 8px 0; outline: none;
+}
+.row select { appearance: none; -webkit-appearance: none; cursor: pointer; color: var(--tint); }
+.row input::placeholder { color: var(--ink-2); opacity: .7; }
+.row:focus-within { background: color-mix(in srgb, var(--tint) 6%, transparent); }
+button, .btn {
+  font: 500 15px/1 var(--font); border: 0; border-radius: 999px; padding: 0 16px; min-height: 36px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+  background: var(--fill); color: var(--tint); text-decoration: none; white-space: nowrap;
+}
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible, .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .chip:focus-visible { outline: 3px solid color-mix(in srgb, var(--tint) 55%, transparent); outline-offset: 2px; }
+.btn.primary, button.primary { background: var(--tint); color: #fff; }
+.btn.quiet, button.quiet { background: transparent; padding: 0 8px; }
+.tag { font-size: 13px; color: var(--ink-2); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; }
+.chip { font: 500 15px/1 var(--font); min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--hair); background: transparent; color: var(--ink-2); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+/* Signature: the winner + ranked strip */
+.winner { padding: 18px 16px 6px; display: grid; gap: 2px; }
+.winner .eyebrow { font-size: 13px; font-weight: 600; color: var(--save); letter-spacing: .02em; }
+.winner .big { font: 700 40px/1.1 var(--font-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.winner .big small { font: 600 20px/1 var(--font); color: var(--ink-2); letter-spacing: 0; margin-left: 6px; }
+.winner .note { color: var(--ink-2); font-size: 15px; }
+.winner .hint { color: var(--warn); font-size: 15px; margin-top: 4px; }
+.winner.empty .big { font-size: 22px; color: var(--ink-2); }
+.strip { display: grid; gap: 10px; padding: 14px 16px 12px; }
+.bar { display: grid; grid-template-columns: 96px 1fr auto; align-items: center; gap: 10px; font-size: 15px; }
+.bar .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.track { height: 10px; background: var(--fill); border-radius: 5px; overflow: hidden; }
+.fillbar { display: block; height: 100%; background: var(--ink-2); opacity: .45; border-radius: 5px; transition: width .35s ease; }
+.bar.best .fillbar { background: var(--save); opacity: 1; }
+.bar.best .amt { color: var(--save); font-weight: 600; }
+.amt { font-variant-numeric: tabular-nums; min-width: 64px; text-align: right; }
+.bar.none .amt { color: var(--ink-2); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 4px 16px 16px; }
+
+/* Per-app bill cards */
+.bill-head { display: flex; align-items: center; gap: 8px; padding: 12px 16px 4px; flex-wrap: wrap; }
+.bill-head h3 { margin: 0; font: 600 17px/1.2 var(--font); flex: 1; min-width: 0; }
+.bill-head .tot { font-variant-numeric: tabular-nums; font-weight: 600; }
+.bill-head .tot.best { color: var(--save); }
+.pill { font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: var(--save-soft); color: var(--save); margin-left: 8px; vertical-align: 2px; }
+.bill .row input { font-variant-numeric: tabular-nums; }
+.bill .row label { color: var(--ink-2); font-size: 15px; }
+.filler { padding: 10px 16px 14px; display: grid; gap: 8px; }
+.filler-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.filler textarea { width: 100%; min-height: 96px; font: 15px/1.4 var(--font); color: var(--ink); background: var(--fill); border: 0; border-radius: 10px; padding: 10px 12px; resize: vertical; }
+.status { font-size: 13px; color: var(--ink-2); }
+.status.err { color: var(--warn); }
+.banner { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: var(--surface); border-radius: var(--r); padding: 12px 16px; font-size: 15px; color: var(--ink-2); }
+.add { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 12px 16px; }
+.add input { font: inherit; color: var(--ink); background: var(--fill); border: 0; border-radius: 10px; padding: 8px 12px; min-width: 0; min-height: 40px; }
+.toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 6px 16px; position: relative; cursor: pointer; }
+.toggle + .toggle::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: .5px solid var(--hair); }
+.toggle input { appearance: none; -webkit-appearance: none; width: 51px; height: 31px; border-radius: 16px; background: var(--fill); position: relative; cursor: pointer; flex: none; transition: background .2s; margin: 0; }
+.toggle input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.2); transition: transform .2s; }
+.toggle input:checked { background: var(--save); }
+.toggle input:checked::after { transform: translateX(20px); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.stat { padding: 14px 16px; display: grid; gap: 2px; }
+.stat + .stat { border-left: .5px solid var(--hair); }
+.stat b { font: 700 24px/1.15 var(--font-display); font-variant-numeric: tabular-nums; }
+.stat span { font-size: 13px; color: var(--ink-2); }
+.hist { list-style: none; margin: 0; padding: 0; }
+.hist li { display: flex; gap: 12px; align-items: center; padding: 10px 16px; position: relative; font-size: 15px; }
+.hist li + li::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: .5px solid var(--hair); }
+.hist .what { flex: 1; min-width: 0; }
+.hist .what div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hist .what small { color: var(--ink-2); font-size: 13px; }
+.hist .amt { color: var(--save); }
+.empty-note { padding: 16px; color: var(--ink-2); font-size: 15px; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .fillbar, .toggle input, .toggle input::after { transition: none; } }
+@media (max-width: 420px) { .bar { grid-template-columns: 76px 1fr auto; } h1 { font-size: 30px; } .stat + .stat { border-left: 0; } }
+</style>
+
+<main>
+  <header>
+    <h1>Cheapest Plate</h1>
+    <p class="lede">Compare the same order across every delivery app in your city with fees and offers included, and learn over time which app is usually cheapest where you live.</p>
+  </header>
+
+  <section aria-labelledby="where-cap">
+    <p class="cap" id="where-cap">Your order</p>
+    <div class="group">
+      <div class="row"><label for="city">City</label>
+        <select id="city"></select></div>
+      <div class="row" id="otherRow" hidden><label for="otherCity">City name</label>
+        <input id="otherCity" placeholder="e.g. Siliguri" autocomplete="address-level2"></div>
+      <div class="row"><label for="area">Area or PIN</label>
+        <input id="area" placeholder="e.g. HSR Layout, 560102" autocomplete="postal-code"></div>
+      <div class="row"><label for="dish">Dish</label>
+        <input id="dish" placeholder="e.g. Chicken biryani" enterkeyhint="search"></div>
+      <div class="row"><label for="rest">Restaurant</label>
+        <input id="rest" placeholder="Optional, e.g. Meghana Foods"></div>
+    </div>
+    <p class="foot">Compare the same restaurant where you can. Each app prices by exact address, so set the same location in every app.</p>
+  </section>
+
+  <section aria-labelledby="res-cap" aria-live="polite">
+    <p class="cap" id="res-cap">Cheapest right now</p>
+    <div class="group">
+      <div class="winner" id="winner"></div>
+      <div class="strip" id="strip"></div>
+      <div class="actions">
+        <span class="tag" id="saveStatus"></span>
+        <span style="display:flex;gap:8px;flex-wrap:wrap">
+          <a class="btn" id="directLink" target="_blank" rel="noopener" hidden>Check restaurant’s own site ↗</a>
+          <button type="button" class="primary" id="saveBtn">Save comparison</button>
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <div class="banner" id="exampleBanner" hidden>
+    <span>These are example prices. Replace them with what each app shows you.</span>
+    <button type="button" id="clearEx">Clear prices</button>
+  </div>
+
+  <section aria-labelledby="bill-cap">
+    <p class="cap" id="bill-cap">What each app charges</p>
+    <div id="bills" style="display:grid;gap:12px"></div>
+    <p class="foot">Fastest: add the dish to your cart in each app, take a screenshot of the bill, and use “Fill from screenshot”. Or paste the bill text.</p>
+  </section>
+
+  <section aria-labelledby="apps-cap">
+    <p class="cap" id="apps-cap">Apps and memberships</p>
+    <div class="group">
+      <div class="chips" id="chips" role="group" aria-label="Apps to compare"></div>
+      <div class="sep"></div>
+      <label class="toggle" for="perkSwiggy"><span>I have Swiggy One</span><input type="checkbox" id="perkSwiggy"></label>
+      <label class="toggle" for="perkZomato"><span>I have Zomato Gold</span><input type="checkbox" id="perkZomato"></label>
+      <div class="sep"></div>
+      <form class="add" id="addForm">
+        <input id="newApp" placeholder="Add an app, e.g. EatSure" aria-label="App name">
+        <button type="submit" class="primary">Add</button>
+      </form>
+    </div>
+    <p class="foot">Memberships make delivery free on most orders, so their delivery fee is left out of the total. Ownly and Swish are app-only.</p>
+  </section>
+
+  <section aria-labelledby="hist-cap">
+    <p class="cap" id="hist-cap">Your history</p>
+    <div class="group" id="insights"></div>
+    <p class="foot" id="histFoot"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  const APPS = {
+    swiggy:  { name: "Swiggy",     perk: "perkSwiggy", perkName: "Swiggy One",
+               url: (q) => q ? `https://www.swiggy.com/search?query=${encodeURIComponent(q)}` : "https://www.swiggy.com/" },
+    zomato:  { name: "Zomato",     perk: "perkZomato", perkName: "Zomato Gold",
+               url: (q, c, dish) => {
+                 if (!c.zomato) return "https://www.zomato.com/";
+                 const s = (dish || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+                 return `https://www.zomato.com/${c.zomato}/delivery${s ? "/dish-" + s : ""}`; } },
+    magicpin:{ name: "magicpin",   url: () => "https://magicpin.in/" },
+    zepto:   { name: "Zepto Café", url: () => "https://www.zeptonow.com/" },
+    ownly:   { name: "Ownly",      appOnly: true },
+    swish:   { name: "Swish",      appOnly: true },
+  };
+  const CITIES = [
+    { id: "bengaluru", name: "Bengaluru", zomato: "bangalore", apps: ["swiggy","zomato","magicpin","zepto","ownly","swish"] },
+    { id: "kolkata",   name: "Kolkata",   zomato: "kolkata",   apps: ["swiggy","zomato","magicpin","zepto"] },
+    { id: "kalyani",   name: "Kalyani",   zomato: null,        apps: ["swiggy","zomato"] },
+    { id: "mumbai",    name: "Mumbai",    zomato: "mumbai",    apps: ["swiggy","zomato","magicpin","zepto","swish"] },
+    { id: "delhi",     name: "Delhi NCR", zomato: "ncr",       apps: ["swiggy","zomato","magicpin","zepto"] },
+    { id: "hyderabad", name: "Hyderabad", zomato: "hyderabad", apps: ["swiggy","zomato","magicpin","zepto"] },
+    { id: "chennai",   name: "Chennai",   zomato: "chennai",   apps: ["swiggy","zomato","magicpin","zepto"] },
+    { id: "pune",      name: "Pune",      zomato: "pune",      apps: ["swiggy","zomato","magicpin","zepto"] },
+    { id: "other",     name: "Other city…", zomato: null,      apps: ["swiggy","zomato","magicpin"] },
+  ];
+  const FIELDS = [
+    ["item", "Item total", "₹0"], ["delivery", "Delivery fee", "₹0"], ["fees", "Platform, packing, GST", "₹0"], ["off", "Discount", "− ₹0"], ["eta", "ETA (min)", "—"]
+  ];
+  const EXAMPLE = {
+    swiggy:   { item: 349, delivery: 39, fees: 31, off: 60, eta: 34 },
+    zomato:   { item: 359, delivery: 30, fees: 34, off: 100, eta: 38 },
+    magicpin: { item: 329, delivery: 45, fees: 22, off: 50, eta: 45 },
+  };
+  const KEY = "cheapest-plate-v1", HKEY = "cheapest-plate-history";
+  const $ = (id) => document.getElementById(id);
+  const money = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
+  const esc = (s) => String(s).replace(/[&<>"']/g, ch => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[ch]));
+
+  let state = Object.assign({
+    city: "bengaluru", otherCity: "", area: "", dish: "Chicken biryani", rest: "",
+    enabled: {}, custom: [], perks: {}, prices: JSON.parse(JSON.stringify(EXAMPLE)), example: true
+  }, load(KEY) || {});
+  state.perks ||= {};
+  let history = load(HKEY) || [];   // replaced by synced rows when the db is available
+  let dbCol = null, sampler = null, canImage = false;
+
+  function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
+  function saveHistLocal() { try { localStorage.setItem(HKEY, JSON.stringify(history)); } catch {} }
+  const city = () => CITIES.find(c => c.id === state.city) || CITIES[0];
+  const cityName = () => state.city === "other" ? (state.otherCity.trim() || "your city") : city().name;
+  function appList() {
+    const base = city().apps.map(id => ({ id, ...APPS[id] }));
+    return [...base, ...state.custom.map(n => ({ id: "c:" + n, name: n, custom: true }))];
+  }
+  const isOn = (id) => state.enabled[state.city + ":" + id] !== false;
+  const hasPerk = (a) => !!(a.perk && state.perks[a.perk]);
+
+  function total(a, p, ignorePerk) {
+    if (!p || !(+p.item > 0)) return null;
+    const delivery = (!ignorePerk && hasPerk(a)) ? 0 : (+p.delivery || 0);
+    return (+p.item || 0) + delivery + (+p.fees || 0) - (+p.off || 0);
+  }
+  function ranking() {
+    const rows = appList().filter(a => isOn(a.id)).map(a => ({ a, p: state.prices[a.id], t: total(a, state.prices[a.id]), eta: +(state.prices[a.id] || {}).eta || null }));
+    const priced = rows.filter(r => r.t !== null).sort((x, y) => x.t - y.t || (x.eta || 999) - (y.eta || 999));
+    return { rows, priced };
+  }
+
+  // ---------- Rendering ----------
+  $("city").innerHTML = CITIES.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+  ["city","otherCity","area","dish","rest"].forEach(k => $(k).value = state[k]);
+  ["perkSwiggy","perkZomato"].forEach(k => $(k).checked = !!state.perks[k]);
+
+  function renderChips() {
+    $("chips").innerHTML = appList().map(a =>
+      `<button type="button" class="chip" data-id="${esc(a.id)}" aria-pressed="${isOn(a.id)}">${esc(a.name)}</button>`).join("");
+  }
+  function searchLink(a) {
+    const q = [state.rest.trim(), state.dish.trim()].filter(Boolean).join(" ");
+    if (a.appOnly || a.custom || !a.url) return `<span class="tag">App only</span>`;
+    return `<a class="btn quiet" href="${esc(a.url(state.rest.trim() || q, city(), state.dish.trim()))}" target="_blank" rel="noopener">Search ↗</a>`;
+  }
+  function renderBills() {
+    $("bills").innerHTML = appList().filter(a => isOn(a.id)).map(a => {
+      const p = state.prices[a.id] || {};
+      return `<div class="group bill" data-id="${esc(a.id)}">
+        <div class="bill-head"><h3>${esc(a.name)}<span class="pill" hidden>Cheapest</span></h3>${searchLink(a)}<span class="tot">—</span></div>
+        ${FIELDS.map(([k, label, ph]) => `<div class="row"><label for="${esc(a.id)}-${k}">${label}</label>
+          <input id="${esc(a.id)}-${k}" data-k="${k}" inputmode="decimal" placeholder="${ph}" value="${p[k] ?? ""}"></div>`).join("")}
+        <div class="filler sep">
+          <div class="filler-btns">
+            <button type="button" data-shot ${canImage ? "" : "hidden"}>Fill from screenshot</button>
+            <button type="button" data-pastetoggle>Paste bill text</button>
+            ${a.custom ? `<button type="button" class="quiet" data-remove="${esc(a.name)}" style="margin-left:auto;color:var(--ink-2)">Remove</button>` : ""}
+            <input type="file" accept="image/*" data-file hidden>
+          </div>
+          <div data-pastebox hidden style="display:grid;gap:8px">
+            <textarea aria-label="Paste ${esc(a.name)} bill text" placeholder="Item Total ₹349&#10;Delivery Fee ₹39&#10;Platform Fee ₹10&#10;GST and Restaurant Charges ₹21&#10;Item Discount −₹60&#10;To Pay ₹359"></textarea>
+            <div class="filler-btns"><button type="button" class="primary" data-parse>Fill from text</button></div>
+          </div>
+          <span class="status" data-status></span>
+        </div>
+      </div>`;
+    }).join("");
+  }
+  function renderResult() {
+    const { rows, priced } = ranking();
+    const best = priced[0];
+    const max = Math.max(...priced.map(r => r.t), 1);
+    const what = [state.dish.trim(), state.rest.trim() && "from " + state.rest.trim()].filter(Boolean).join(" ") || "Your order";
+
+    if (!best) {
+      $("winner").className = "winner empty";
+      $("winner").innerHTML = `<span class="eyebrow">No prices yet</span><span class="big">Add a price for any app below</span>
+        <span class="note">Search ${esc(what.toLowerCase())} in each app, then fill in its bill.</span>`;
+    } else {
+      const next = priced[1], worst = priced[priced.length - 1];
+      let note = priced.length === 1 ? "Add another app’s price to compare." :
+        `${money(next.t - best.t)} less than ${esc(next.a.name)}` + (worst !== next ? `, ${money(worst.t - best.t)} less than ${esc(worst.a.name)}` : "") + ".";
+      if (best.eta) note += ` Arrives in about ${best.eta} min.`;
+      if (hasPerk(best.a) && +best.p.delivery) note += ` Delivery free with ${best.a.perkName}.`;
+      // What-if: would a membership you don't have change the winner?
+      let hint = "";
+      for (const r of rows) {
+        if (!r.a.perk || hasPerk(r.a) || r.t === null || r === best || !(+r.p.delivery)) continue;
+        const withPerk = r.t - (+r.p.delivery);
+        if (withPerk < best.t) { hint = `With ${r.a.perkName}, ${r.a.name} would be ${money(withPerk)}, the cheapest.`; break; }
+      }
+      $("winner").className = "winner";
+      $("winner").innerHTML = `<span class="eyebrow">${esc(what)} · ${esc(cityName())}</span>
+        <span class="big">${money(best.t)}<small>on ${esc(best.a.name)}</small></span><span class="note">${note}</span>
+        ${hint ? `<span class="hint">${esc(hint)}</span>` : ""}`;
+    }
+    const order = [...priced, ...rows.filter(r => r.t === null)];
+    $("strip").innerHTML = order.map(r => {
+      const cls = r === best ? "bar best" : r.t === null ? "bar none" : "bar";
+      const w = r.t === null ? 0 : Math.max(4, (r.t / max) * 100);
+      return `<div class="${cls}"><span class="name">${esc(r.a.name)}</span>
+        <span class="track" aria-hidden="true"><span class="fillbar" style="width:${w}%"></span></span>
+        <span class="amt">${r.t === null ? "No price" : money(r.t)}</span></div>`;
+    }).join("");
+    document.querySelectorAll(".bill").forEach(el => {
+      const a = appList().find(x => x.id === el.dataset.id);
+      const t = a ? total(a, state.prices[a.id]) : null;
+      const tot = el.querySelector(".tot");
+      tot.textContent = t === null ? "—" : money(t);
+      const isBest = best && el.dataset.id === best.a.id && priced.length > 1;
+      tot.classList.toggle("best", !!isBest);
+      el.querySelector(".pill").hidden = !isBest;
+    });
+    $("exampleBanner").hidden = !state.example;
+    $("saveBtn").disabled = priced.length < 2 || state.example;
+    const r = state.rest.trim();
+    $("directLink").hidden = !r;
+    if (r) $("directLink").href = "https://www.google.com/search?q=" + encodeURIComponent(`${r} ${cityName()} order online`);
+  }
+  function renderInsights() {
+    const here = history.filter(h => h.city === cityName());
+    if (!here.length) {
+      $("insights").innerHTML = `<p class="empty-note">Save a few comparisons and this will show which app is usually cheapest in ${esc(cityName())} and how much you’ve saved.</p>`;
+    } else {
+      const wins = {};
+      here.forEach(h => wins[h.winner] = (wins[h.winner] || 0) + 1);
+      const [topApp, topN] = Object.entries(wins).sort((a, b) => b[1] - a[1])[0];
+      const saved = here.reduce((s, h) => s + (+h.saved || 0), 0);
+      const avg = Math.round(saved / here.length);
+      $("insights").innerHTML = `<div class="stats">
+          <div class="stat"><b>${esc(topApp)}</b><span>cheapest in ${topN} of ${here.length} comparisons</span></div>
+          <div class="stat"><b>${money(saved)}</b><span>saved vs the priciest app</span></div>
+          <div class="stat"><b>${money(avg)}</b><span>average gap per order</span></div>
+        </div>
+        <ul class="hist sep">${here.slice(0, 8).map(h => `<li>
+          <div class="what"><div>${esc(h.dish || "Order")}${h.rest ? " · " + esc(h.rest) : ""}</div>
+          <small>${new Date(h.at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} · ${esc(h.winner)} at ${money(h.total)}</small></div>
+          <span class="amt">−${money(h.saved)}</span>
+          <button type="button" class="quiet" data-del="${esc(h.id)}" aria-label="Delete this comparison" style="color:var(--ink-2)">✕</button></li>`).join("")}</ul>`;
+    }
+    $("histFoot").textContent = dbCol ? "History syncs across your devices and is private to you." : "History is kept in this browser only.";
+  }
+  function renderAll() {
+    $("otherRow").hidden = state.city !== "other";
+    renderChips(); renderBills(); renderResult(); renderInsights(); save();
+  }
+
+  // ---------- Bill filling ----------
+  function applyBill(id, b) {
+    const num = (v) => { const n = parseFloat(String(v ?? "").replace(/[^\d.]/g, "")); return isFinite(n) ? n : null; };
+    let item = num(b.item), delivery = num(b.delivery), fees = num(b.fees), off = num(b.off), toPay = num(b.toPay), eta = num(b.eta);
+    if (item === null && toPay !== null) { item = toPay; delivery = fees = off = null; }
+    if (item === null) return false;
+    // Trust the final "To Pay" line: fold any gap into fees.
+    if (toPay !== null) {
+      const gap = toPay - (item + (delivery || 0) + (fees || 0) - (off || 0));
+      if (Math.abs(gap) >= 1) {
+        const f = (fees || 0) + gap;
+        if (f >= 0) fees = Math.round(f * 100) / 100; else off = (off || 0) - gap;
+      }
+    }
+    const p = state.prices[id] = {};
+    const set = (k, v) => p[k] = v === null ? "" : v;
+    set("item", item); set("delivery", delivery); set("fees", fees); set("off", off); set("eta", eta);
+    state.example = false;
+    renderBills(); renderResult(); save();
+    return true;
+  }
+  function parseBillText(text) {
+    const lines = text.split(/\n+/).map(s => s.trim()).filter(Boolean);
+    const out = { item: null, delivery: 0, fees: 0, off: 0, toPay: null, eta: null };
+    let pending = "";
+    const amtRe = /(-|−|–)?\s*(?:₹|rs\.?|inr)?\s*(-|−)?\s*([\d,]+(?:\.\d+)?)\s*$/i;
+    for (const line of lines) {
+      const m = line.match(amtRe);
+      const label = (m ? line.slice(0, m.index) : line).replace(/[:₹]/g, "").trim();
+      if (!m || (!label && !pending)) { if (!m) pending = line; continue; }
+      const lab = (label || pending).toLowerCase(); pending = "";
+      const neg = !!(m[1] || m[2]);
+      const v = parseFloat(m[3].replace(/,/g, ""));
+      if (/min/.test(lab) && /deliver|arriv|eta/.test(lab) && v < 180) { out.eta = v; continue; }
+      if (/to pay|grand total|total payable|amount payable|bill total|order total|net payable/.test(lab)) out.toPay = v;
+      else if (/item total|subtotal|sub total|items total|item price/.test(lab)) out.item = v;
+      else if (/discount|coupon|offer|saving|promo|cashback|off\b/.test(lab) || neg) out.off += v;
+      else if (/deliver|distance|surge|rain|late night/.test(lab)) out.delivery += v;
+      else if (/platform|packag|gst|tax|restaurant charge|handling|service|convenience|fee|charge/.test(lab)) out.fees += v;
+    }
+    return out;
+  }
+  async function fillFromImage(id, file, statusEl) {
+    const a = appList().find(x => x.id === id);
+    statusEl.className = "status"; statusEl.textContent = "Reading the bill…";
+    try {
+      const b = await sampler.json(
+        `This image is a screenshot of a food delivery cart or bill from ${a ? a.name : "a delivery app"} in India. ` +
+        `Read the bill and reply with only a JSON object: {"item": number|null, "delivery": number|null, "fees": number|null, "off": number|null, "toPay": number|null, "eta": number|null}. ` +
+        `item = item total before fees. delivery = delivery fee actually charged (0 if shown as free). fees = platform fee + packaging + GST + restaurant charges + any other charges, summed. ` +
+        `off = all discounts, coupons and offers summed, as a positive number. toPay = the final amount to pay. eta = delivery time in minutes. All amounts in rupees. Use null for anything not shown. ` +
+        `Example: {"item":349,"delivery":39,"fees":31,"off":60,"toPay":359,"eta":34}`,
+        { images: [file], modelTier: "quick" });
+      if (!b || typeof b !== "object" || !applyBill(id, b)) throw { code: "unreadable" };
+      const st = document.querySelector(`.bill[data-id="${CSS.escape(id)}"] [data-status]`);
+      if (st) st.textContent = "Filled from your screenshot. Check the numbers.";
+    } catch (e) {
+      const msg = e && e.code === "not_granted" ? "Screenshot reading is turned off for this page. Paste the bill text instead."
+        : e && e.code === "rate_limited" ? "Too many requests just now. Try again in a minute, or paste the bill text."
+        : "Couldn’t read that image. Try a clearer screenshot of the bill section, or paste the text.";
+      statusEl.className = "status err"; statusEl.textContent = msg;
+    }
+  }
+
+  // ---------- History ----------
+  async function saveComparison() {
+    const { priced } = ranking();
+    if (priced.length < 2) return;
+    const best = priced[0], worst = priced[priced.length - 1];
+    const rec = {
+      at: Date.now(), city: cityName(), dish: state.dish.trim().slice(0, 80), rest: state.rest.trim().slice(0, 80),
+      winner: best.a.name, total: Math.round(best.t), saved: Math.round(worst.t - best.t),
+      totals: Object.fromEntries(priced.map(r => [r.a.name, Math.round(r.t)]))
+    };
+    $("saveBtn").disabled = true;
+    try {
+      if (dbCol) await dbCol.add(rec);
+      else { rec.id = String(rec.at); history.unshift(rec); saveHistLocal(); renderInsights(); }
+      $("saveStatus").textContent = "Saved to your history.";
+    } catch {
+      $("saveStatus").textContent = "Couldn’t save. Check your connection and try again.";
+    }
+    $("saveBtn").disabled = false;
+  }
+  async function deleteRecord(id) {
+    try {
+      if (dbCol) await dbCol.doc(id).delete();
+      else { history = history.filter(h => h.id !== id); saveHistLocal(); renderInsights(); }
+    } catch {}
+  }
+
+  // ---------- Events ----------
+  $("city").addEventListener("change", e => { state.city = e.target.value; renderAll(); });
+  $("otherCity").addEventListener("input", e => { state.otherCity = e.target.value; renderResult(); renderInsights(); save(); });
+  $("area").addEventListener("input", e => { state.area = e.target.value; save(); });
+  $("dish").addEventListener("input", e => { state.dish = e.target.value; renderResult(); save(); refreshLinks(); });
+  $("rest").addEventListener("input", e => { state.rest = e.target.value; renderResult(); save(); refreshLinks(); });
+  function refreshLinks() {
+    document.querySelectorAll(".bill").forEach(el => {
+      const a = appList().find(x => x.id === el.dataset.id); if (!a) return;
+      const old = el.querySelector(".bill-head > a, .bill-head > .tag");
+      if (old) old.outerHTML = searchLink(a);
+    });
+  }
+  ["perkSwiggy","perkZomato"].forEach(k => $(k).addEventListener("change", e => { state.perks[k] = e.target.checked; renderResult(); save(); }));
+  $("chips").addEventListener("click", e => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    state.enabled[state.city + ":" + b.dataset.id] = !isOn(b.dataset.id); renderAll();
+  });
+  $("bills").addEventListener("input", e => {
+    const inp = e.target.closest("input[data-k]"); if (!inp) return;
+    const id = inp.closest(".bill").dataset.id;
+    const v = inp.value.replace(/[^\d.]/g, "");
+    if (v !== inp.value) inp.value = v;
+    (state.prices[id] ||= {})[inp.dataset.k] = v === "" ? "" : +v;
+    state.example = false; renderResult(); save();
+  });
+  $("bills").addEventListener("click", e => {
+    const card = e.target.closest(".bill"); if (!card) return;
+    const id = card.dataset.id, st = card.querySelector("[data-status]");
+    if (e.target.closest("[data-remove]")) {
+      const n = e.target.closest("[data-remove]").dataset.remove;
+      state.custom = state.custom.filter(x => x !== n); delete state.prices["c:" + n]; renderAll(); return;
+    }
+    if (e.target.closest("[data-pastetoggle]")) {
+      const box = card.querySelector("[data-pastebox]"); box.hidden = !box.hidden;
+      if (!box.hidden) box.querySelector("textarea").focus(); return;
+    }
+    if (e.target.closest("[data-shot]")) { card.querySelector("[data-file]").click(); return; }
+    if (e.target.closest("[data-parse]")) {
+      const text = card.querySelector("textarea").value;
+      const ok = text.trim() && applyBill(id, parseBillText(text));
+      const st2 = document.querySelector(`.bill[data-id="${CSS.escape(id)}"] [data-status]`);
+      if (st2) { st2.className = ok ? "status" : "status err"; st2.textContent = ok ? "Filled from the pasted bill. Check the numbers." : "Couldn’t find an item total or “To Pay” line in that text."; }
+    }
+  });
+  $("bills").addEventListener("change", e => {
+    const f = e.target.closest("[data-file]"); if (!f || !f.files[0]) return;
+    const card = f.closest(".bill");
+    fillFromImage(card.dataset.id, f.files[0], card.querySelector("[data-status]"));
+    f.value = "";
+  });
+  $("addForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const n = $("newApp").value.trim().slice(0, 30);
+    if (n && !appList().some(a => a.name.toLowerCase() === n.toLowerCase())) state.custom.push(n);
+    $("newApp").value = ""; renderAll();
+  });
+  $("insights").addEventListener("click", e => { const b = e.target.closest("[data-del]"); if (b) deleteRecord(b.dataset.del); });
+  const clearPrices = () => { state.prices = {}; state.example = false; renderAll(); };
+  $("clearEx").addEventListener("click", clearPrices);
+  $("saveBtn").addEventListener("click", saveComparison);
+
+  renderAll();
+
+  // ---------- Capabilities (light up when available) ----------
+  (async () => {
+    if (!window.claude || !window.claude.use) return;
+    try {
+      const s = await window.claude.use("sample");
+      if (s) {
+        const lim = await s.limits().catch(() => null);
+        if (lim && lim.images) { sampler = s; canImage = true; document.querySelectorAll("[data-shot]").forEach(b => b.hidden = false); }
+      }
+    } catch {}
+    try {
+      const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+      const uid = user && await user.id();
+      if (!db || !uid) return;
+      dbCol = db.collection("data/users/" + uid);
+      const local = history.slice();
+      let first = true;
+      const timer = setTimeout(() => { if (first) { dbCol = null; renderInsights(); } }, 10000);
+      dbCol.orderBy("at", "desc").limit(300).onSnapshot(snap => {
+        clearTimeout(timer);
+        history = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (first && local.length && !history.length) {   // move browser-only history into sync once
+          local.forEach(h => { const { id, ...rest } = h; dbCol.add(rest).catch(() => {}); });
+          try { localStorage.removeItem(HKEY); } catch {}
+        }
+        first = false; renderInsights();
+      }, () => { clearTimeout(timer); dbCol = null; renderInsights(); });
+      renderInsights();
+    } catch { dbCol = null; }
+  })();
+})();
+</script>
+
+</body>
+</html>
