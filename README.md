@@ -2,19 +2,36 @@
 
 A minimal web page for comparing what food delivery apps in India charge for the same order, with delivery fees, platform fees, GST, discounts and memberships counted.
 
+Live site: https://indranil-sscu.github.io/cheapest-plate/
+
 ## What it does
 
 - Pick a city (Bengaluru, Kolkata, Kalyani, Mumbai, Delhi NCR, Hyderabad, Chennai, Pune, or any other) and the apps that serve it: Swiggy, Zomato, magicpin, Zepto Café, Ownly, Swish, or ones you add.
 - Jump to each app's search for your dish or restaurant.
-- Fill each app's bill by typing, pasting the bill text, or (in the Claude-hosted version) uploading a screenshot.
+- Fill each app's bill by typing or by pasting the bill text.
 - See the cheapest total, a to-scale ranking of every app, and whether a Swiggy One or Zomato Gold membership would change the winner.
 - Save comparisons to learn which app is usually cheapest in your city and how much you've saved.
+- Sign in (email link or Google) to keep a profile (name, home city, area, memberships) and your history on every device. Without an account it works as a guest and keeps history in the browser.
 
-## Using it
+## Setting up accounts (Supabase)
 
-Open `index.html` in a browser, or visit the GitHub Pages site for this repo. Everything runs in the page; prices and history are stored in your browser.
+Sign-in and saved history use a free [Supabase](https://supabase.com) project. Until `config.js` is filled in, the site runs in guest mode.
 
-Screenshot reading and cross-device history sync work only in the Claude-hosted version of the page. The standalone version falls back to pasted bill text and browser storage.
+1. Create a free project at supabase.com.
+2. Open **SQL Editor**, paste the contents of [`schema.sql`](schema.sql) and run it. This creates the `profiles` and `comparisons` tables with row level security, so each person can only see their own data.
+3. In **Authentication → URL Configuration**, set **Site URL** to `https://indranil-sscu.github.io/cheapest-plate/` and add the same URL under **Redirect URLs**.
+4. Optional, for Google sign-in: enable the Google provider under **Authentication → Providers**, then set `google: true` in `config.js`.
+5. In **Project Settings → API**, copy the **Project URL** and the **anon public** key into `config.js`, then commit and push.
+
+The anon key is meant to be public; the row level security policies in `schema.sql` are what protect each person's data. Never put the `service_role` key in this repo.
+
+Supabase's built-in email sender allows only a few sign-in emails per hour. For more users, add your own SMTP server under **Authentication → Emails**.
+
+## Files
+
+- `index.html`: the whole app (comparison, sign-in and profile screens)
+- `config.js`: Supabase project URL and anon key
+- `schema.sql`: database tables and access rules
 
 ## Why prices aren't fetched automatically
 
