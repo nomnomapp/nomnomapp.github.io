@@ -1176,7 +1176,7 @@ button, .btn { min-height: 44px; }
     $("scopeArea").textContent = area ? (area.length > 14 ? "Near me" : area) : "Near me";
     $("scopeCity").textContent = hasCity() ? cityName() : "City";
     const place = s === "area" ? "near you" : s === "city" ? "in " + cityName() : "on Nom Nom";
-    $("eatTitle").textContent = s === "all" ? "What people are eating" : `People ${place} are eating`;
+    $("eatTitle").textContent = s === "all" || !hasCity() ? "What people are eating" : `People ${place} are eating`;
     const note = $("scopeNote");
     note.hidden = false;
     note.textContent = s !== "all" && !hasCity() ? `Choose your city on the Compare tab to see what’s popular ${s === "area" ? "near you" : "there"}.`
@@ -1188,7 +1188,7 @@ button, .btn { min-height: 44px; }
     }
     const st = disc.stats, rv = disc.reviews;
     if (!st) {
-      const m = `<p class="empty-note">${disc.err ? "Couldn’t load stats. Retrying shortly." : s === "area" && !areaKey() ? "No area set yet." : "Loading…"}</p>`;
+      const m = `<p class="empty-note">${disc.err ? "Couldn’t load stats. Retrying shortly." : s !== "all" && !hasCity() ? "No city chosen yet." : s === "area" && !areaKey() ? "No area set yet." : "Loading…"}</p>`;
       $("tiles").innerHTML = ""; $("dishList").innerHTML = m; $("restList").innerHTML = ""; $("reviewList").innerHTML = ""; return;
     }
     const winners = st.winners || [], wTotal = winners.reduce((x, w) => x + w.wins, 0);
@@ -1361,7 +1361,7 @@ button, .btn { min-height: 44px; }
     const none = (t) => `<li class="none">${t}</li>`;
     if (!configured) { ["vPopular","vApps","vValue","vConsistent"].forEach(id => $(id).innerHTML = none("Needs the shared database.")); return; }
     const v = valueData;
-    if (!v) { ["vPopular","vApps","vValue","vConsistent"].forEach(id => $(id).innerHTML = none(discScope() === "area" && !areaKey() ? "No area set." : "Loading…")); return; }
+    if (!v) { ["vPopular","vApps","vValue","vConsistent"].forEach(id => $(id).innerHTML = none(discScope() !== "all" && !hasCity() ? "No city chosen yet." : discScope() === "area" && !areaKey() ? "No area set." : "Loading…")); return; }
     if (v.error) { ["vPopular","vApps","vValue","vConsistent"].forEach(id => $(id).innerHTML = none("Couldn’t load price data.")); return; }
     $("vPopular").innerHTML = (v.cheapest_for_popular || []).map(x => `<li><span class="v1">${x.qty > 1 ? x.qty + " × " : ""}${esc(x.dish)}${x.variant ? " (" + esc(x.variant) + ")" : ""}</span><span class="v2">${money2(+x.median)}</span>
       <span class="v3">${esc(x.restaurant)} via ${esc(x.app)} · cheapest of ${x.restaurants} restaurant${x.restaurants > 1 ? "s" : ""} · ${people(x.restaurant_contributors)}${x.restaurant_contributors < DEAL.minUsers ? " · insufficient evidence" : ""}</span></li>`).join("")
