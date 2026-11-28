@@ -82,6 +82,7 @@ section, .block { display: grid; gap: 14px; align-content: start; }
 .row input[inputmode="decimal"] { font: 400 14px var(--mono); }
 .row select { appearance: none; -webkit-appearance: none; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
 .row input::placeholder { color: var(--ink-2); opacity: .6; }
+.row input:focus::placeholder { color: transparent; }
 .row:focus-within { box-shadow: inset 2px 0 0 var(--accent); }
 .two { display: grid; grid-template-columns: 1fr 1fr; }
 .two .row + .row { border-top: 0; border-left: 1px solid var(--line); }
@@ -183,6 +184,22 @@ details.more[open] > summary .chev { transform: rotate(90deg); }
 .list .track { grid-column: 2 / 4; margin-top: 6px; }
 .list li:first-child .fillbar { background: var(--accent); }
 .list.small .nm { font-size: 20px; }
+.spend-figs { margin-top: 14px; }
+.months { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+.months li { display: grid; grid-template-columns: 7.5em 1fr auto; gap: 12px; align-items: center; min-height: 44px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.months .m { font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
+.months .bar { height: 4px; background: var(--line); }
+.months .bar i { display: block; height: 100%; background: var(--ink); }
+.months li.now .bar i { background: var(--accent); }
+.months .t { font: 400 14px var(--mono); text-align: right; white-space: nowrap; }
+.months .t small { color: var(--ink-2); }
+.budget-bar { height: 4px; background: var(--line); margin: -1px 0 0; }
+.budget-bar i { display: block; height: 100%; background: var(--ink); max-width: 100%; }
+.budget-bar.over i { background: var(--accent); }
+.spend-grid { display: grid; gap: 24px; margin-top: 18px; }
+@media (min-width: 760px) { .spend-grid { grid-template-columns: 1.2fr 1fr; } }
+.sub-h { font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); margin: 0 0 8px; }
+#logForm { margin-top: 14px; }
 .empty-note { padding: 18px 0; color: var(--ink-2); font-size: 14px; margin: 0; border-bottom: 1px solid var(--line); max-width: 52ch; }
 .group .empty-note { padding: 18px 16px; border-bottom: 0; }
 .reviews { list-style: none; margin: 0; padding: 0; }
@@ -358,14 +375,14 @@ button, .btn { min-height: 44px; }
   <!-- Sign-in -->
   <div class="view auth" id="view-login" hidden>
     <div class="head"><h2>Sign in</h2><span class="label">Account</span></div>
-    <p class="foot">Keep your profile, history and reviews on every device. No password: we email you a link.</p>
+    <p class="foot">Keep your history, monthly spending and reviews on every device. No password needed.</p>
     <div class="group" id="loginBox">
+      <div id="googleWrap" hidden style="display:grid;gap:12px"><button type="button" class="primary wide" id="googleBtn">Continue with Google</button><div class="or">or use email</div></div>
       <form id="emailForm" style="display:grid;gap:12px">
         <label for="loginEmail" class="label">Email</label>
         <input class="field" id="loginEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required>
         <button type="submit" class="primary wide" id="emailBtn">Email me a sign-in link</button>
       </form>
-      <div id="googleWrap" hidden style="display:grid;gap:12px"><div class="or">or</div><button type="button" class="wide" id="googleBtn">Continue with Google</button></div>
       <p class="msg" id="loginMsg" role="status"></p>
     </div>
     <p class="foot" id="notConfigured" hidden>Accounts aren’t set up on this copy of the site yet. You can still use it as a guest; history stays in this browser.</p>
@@ -385,17 +402,14 @@ button, .btn { min-height: 44px; }
       </div>
     </div>
     <section aria-labelledby="pf-cap">
-      <div class="head"><h2 id="pf-cap">Defaults</h2><span class="label">Used on Compare</span></div>
+      <div class="head"><h2 id="pf-cap">Profile</h2><span class="label">Memberships</span></div>
       <form class="group" id="profileForm">
         <div class="row"><label for="pfName">Name</label><input id="pfName" autocomplete="name" maxlength="60" placeholder="Your name"></div>
-        <div class="row"><label for="pfCity">Home city</label><select id="pfCity"></select></div>
-        <div class="row" id="pfOtherRow" hidden><label for="pfOther">City name</label><input id="pfOther" maxlength="60" placeholder="e.g. Siliguri"></div>
-        <div class="row"><label for="pfArea">Area or PIN</label><input id="pfArea" maxlength="80" placeholder="e.g. 560102"></div>
         <label class="toggle sep" for="pfSwiggy"><span>I have Swiggy One</span><input type="checkbox" id="pfSwiggy"></label>
         <label class="toggle" for="pfZomato"><span>I have Zomato Gold</span><input type="checkbox" id="pfZomato"></label>
         <div class="actions"><span class="tag" id="pfStatus"></span><button type="submit" class="primary">Save profile</button></div>
       </form>
-      <p class="foot">Your area only groups the anonymous “near you” counts. A PIN code works best.</p>
+      <p class="foot">Your city and PIN are never saved to your profile. Enter them on Compare each time; they stay in this browser only.</p>
     </section>
   </div>
 
@@ -436,6 +450,7 @@ button, .btn { min-height: 44px; }
           <ol class="ledger" id="ledger" aria-label="Every app, cheapest first"></ol>
           <div id="extra"></div>
           <p class="foot ledger-note">Times show when each price was entered. Prices on the apps can change, and nothing here is live.</p>
+          <p class="foot" id="cityNeeded" hidden>Choose your city above to save this.</p>
           <div class="actions">
             <span class="tag" id="saveStatus"></span>
             <a class="btn" id="directLink" target="_blank" rel="noopener" hidden>Find restaurant online ↗</a>
@@ -559,7 +574,27 @@ button, .btn { min-height: 44px; }
 
     <!-- History -->
     <div id="pane-history" role="tabpanel" aria-labelledby="tab-history" hidden>
-      <div class="head"><h2>Your history</h2><span class="label" id="histFoot"></span></div>
+      <section aria-labelledby="spend-cap">
+        <div class="head"><h2 id="spend-cap">Spending</h2><span class="label" id="spendLabel"></span></div>
+        <div id="spend"></div>
+        <div class="actions" style="justify-content:flex-start;margin-top:12px">
+          <button type="button" id="logBtn" aria-expanded="false" aria-controls="logForm">Log an order</button>
+          <button type="button" class="quiet" id="budgetBtn" aria-expanded="false" aria-controls="budgetRow">Set monthly budget</button>
+        </div>
+        <div class="group" id="budgetRow" hidden style="margin-top:12px">
+          <div class="row"><label for="budget">Monthly budget</label><input id="budget" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="Not set"></div>
+        </div>
+        <form class="group" id="logForm" hidden>
+          <div class="row"><label for="lgApp">Ordered on</label><select id="lgApp" required></select></div>
+          <div class="row" id="lgOtherRow" hidden><label for="lgOther">App name</label><input id="lgOther" maxlength="30" placeholder="e.g. EatSure"></div>
+          <div class="row"><label for="lgAmt">Amount paid</label><input id="lgAmt" inputmode="decimal" autocomplete="off" required placeholder="₹, total paid"></div>
+          <div class="row"><label for="lgDate">Date</label><input id="lgDate" type="date" required></div>
+          <div class="row sep"><label for="lgDish">Dish</label><input id="lgDish" maxlength="80" placeholder="Optional"></div>
+          <div class="row"><label for="lgRest">Restaurant</label><input id="lgRest" maxlength="80" placeholder="Optional"></div>
+          <div class="actions"><span class="tag" id="lgStatus" role="status"></span><button type="button" class="quiet" id="lgCancel">Cancel</button><button type="submit" class="primary" id="lgSave">Save order</button></div>
+        </form>
+      </section>
+      <div class="head" style="margin-top:36px"><h2>Your history</h2><span class="label" id="histFoot"></span></div>
       <div id="insights" style="margin-top:14px"></div>
     </div>
   </div>
@@ -692,9 +727,11 @@ button, .btn { min-height: 44px; }
 
   // ---------- State ----------
   let state = Object.assign({
-    city: "bengaluru", otherCity: "", area: "", dish: "Chicken biryani", variant: "", qty: 1, rest: "",
+    city: "", otherCity: "", area: "", dish: "", variant: "", qty: 1, rest: "",
     enabled: {}, custom: [], perks: {}, prices: JSON.parse(JSON.stringify(EXAMPLE)), example: true
   }, lsGet(KEY) || {});
+  // v2: nothing is prefilled. Clear the city, PIN and sample dish that earlier versions filled in.
+  if (!(state.v >= 2)) { state.city = ""; state.otherCity = ""; state.area = ""; if (state.dish === "Chicken biryani") state.dish = ""; if (state.deal) { delete state.deal.city; delete state.deal.area; delete state.deal.otherCity; } state.v = 2; }
   state.perks ||= {}; if (typeof state.variant !== "string") state.variant = ""; if (!(state.qty >= 1)) state.qty = 1;
   // Older saves used { item, delivery, fees, off }. Upgrade in place; the old example data is replaced outright.
   if (state.example && Object.values(state.prices || {}).some(p => p && "fees" in p)) state.prices = JSON.parse(JSON.stringify(EXAMPLE));
@@ -709,8 +746,14 @@ button, .btn { min-height: 44px; }
   const configured = !!(cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase);
   if (configured) sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { flowType: "pkce", persistSession: true, detectSessionInUrl: true } });
 
+  // Which sign-in methods the Supabase project has switched on (public endpoint, no secrets).
+  let providers = {};
+  if (configured) fetch(cfg.supabaseUrl + "/auth/v1/settings", { headers: { apikey: cfg.supabaseAnonKey } })
+    .then(r => r.ok ? r.json() : {}).then(j => { providers = j.external || {}; if (!$("view-login").hidden) renderLogin(); }).catch(() => {});
   const save = () => lsSet(KEY, state);
-  const city = () => CITIES.find(c => c.id === state.city) || CITIES[0];
+  const NOCITY = { id: "", name: "", zomato: null, apps: ["swiggy","zomato","magicpin"] };
+  const city = () => CITIES.find(c => c.id === state.city) || NOCITY;
+  const hasCity = () => state.city === "other" ? !!state.otherCity.trim() : !!CITIES.find(c => c.id === state.city);
   const cityName = () => state.city === "other" ? (state.otherCity.trim() || "your city") : city().name;
   // A 6-digit PIN if given, else the first part of the locality, lowercased. Used only to group anonymous stats.
   const areaKey = () => { const a = state.area || ""; const pin = a.match(/\b\d{6}\b/); if (pin) return pin[0]; const loc = a.split(",")[0].trim().toLowerCase(); return loc ? loc.slice(0, 40) : null; };
@@ -719,8 +762,8 @@ button, .btn { min-height: 44px; }
   const isOn = (id) => state.enabled[state.city + ":" + id] !== false;
   const hasPerk = (a) => !!(a.perk && state.perks[a.perk]);
   // ---------- History storage (Supabase when signed in, else this browser) ----------
-  const COLS = "id,created_at,city,dish,variant,restaurant,winner,total,saved,ordered_from,price,rating,review,review_status";
-  const fromRow = (r) => ({ id: r.id, at: Date.parse(r.created_at), city: r.city, dish: r.dish, variant: r.variant, rest: r.restaurant, winner: r.winner, total: r.total, saved: r.saved,
+  const COLS = "id,created_at,city,dish,variant,restaurant,winner,total,saved,totals,ordered_from,price,rating,review,review_status";
+  const fromRow = (r) => ({ id: r.id, at: Date.parse(r.created_at), city: r.city, dish: r.dish, variant: r.variant, rest: r.restaurant, winner: r.winner, total: r.total, saved: r.saved, totals: r.totals || {},
     ordered: r.ordered_from, price: r.price, rating: r.rating, review: r.review, reviewStatus: r.review_status });
   const store = {
     cloud: () => !!(sb && user),
@@ -731,12 +774,13 @@ button, .btn { min-height: 44px; }
       history = data.map(fromRow);
     },
     async add(rec) {
-      if (!this.cloud()) { rec.id = String(rec.at); history.unshift(rec); lsSet(HKEY, history); return rec; }
+      if (!this.cloud()) { rec.id = String(rec.at) + Math.random().toString(36).slice(2, 6); history.unshift(rec); history.sort((a, b) => b.at - a.at); lsSet(HKEY, history); return rec; }
       const { data, error } = await sb.from("comparisons").insert({ city: rec.city, area_key: rec.areaKey, dish: rec.dish, variant: rec.variant || null, qty: rec.qty || 1, members: rec.members || [], restaurant: rec.rest, winner: rec.winner,
         total: rec.total, saved: rec.saved, totals: rec.totals, ordered_from: rec.ordered || null, price: rec.price ?? null,
-        rating: rec.rating || null, rated_at: rec.rating ? new Date().toISOString() : null, review: rec.review || null }).select(COLS).single();
+        rating: rec.rating || null, rated_at: rec.rating ? new Date().toISOString() : null, review: rec.review || null,
+        ...(rec.backdated ? { created_at: new Date(rec.at).toISOString() } : {}) }).select(COLS).single();
       if (error) throw error;
-      const saved = fromRow(data); history.unshift(saved); return saved;
+      const saved = fromRow(data); history.unshift(saved); history.sort((a, b) => b.at - a.at); return saved;
     },
     async update(id, patch) {
       const h = history.find(x => x.id === id); if (!h) return;
@@ -776,9 +820,6 @@ button, .btn { min-height: 44px; }
     const { data } = await sb.from("profiles").select("*").eq("id", user.id).maybeSingle();
     profile = data || null;
     if (profile) {
-      state.city = profile.home_city || state.city;
-      state.otherCity = profile.other_city || state.otherCity;
-      state.area = profile.area ?? state.area;
       state.perks = { perkSwiggy: !!profile.swiggy_one, perkZomato: !!profile.zomato_gold };
       save();
     }
@@ -820,26 +861,22 @@ button, .btn { min-height: 44px; }
   }
   function renderLogin() {
     $("loginBox").hidden = !configured; $("notConfigured").hidden = configured;
-    $("googleWrap").hidden = !(configured && cfg.google);
+    $("googleWrap").hidden = !(configured && (cfg.google || providers.google));
+    $("emailBtn").className = configured && (cfg.google || providers.google) ? "wide" : "primary wide";
     $("loginMsg").textContent = ""; $("loginMsg").className = "msg";
   }
   function renderProfile() {
     const name = displayName();
     $("whoBox").innerHTML = `<span class="avatar">${esc((name || "?").charAt(0).toUpperCase())}</span><div><b>${esc(name || "Your account")}</b><span>${esc(user?.email || "")}</span></div>`;
-    $("pfCity").innerHTML = CITIES.map(c => `<option value="${c.id}">${c.name.replace("…", "")}</option>`).join("");
     $("pfName").value = profile?.name || "";
-    $("pfCity").value = profile?.home_city || state.city;
-    $("pfOther").value = profile?.other_city || state.otherCity;
-    $("pfArea").value = profile?.area ?? state.area;
     $("pfSwiggy").checked = !!(profile ? profile.swiggy_one : state.perks.perkSwiggy);
     $("pfZomato").checked = !!(profile ? profile.zomato_gold : state.perks.perkZomato);
-    $("pfOtherRow").hidden = $("pfCity").value !== "other";
     $("pfCount").textContent = history.length;
     $("pfStatus").textContent = ""; $("clearConfirm").hidden = true;
   }
 
   // ---------- Compare ----------
-  $("city").innerHTML = CITIES.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+  $("city").innerHTML = `<option value="">Choose city</option>` + CITIES.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
   function syncInputs() {
     ["city","otherCity","area","dish","variant","rest"].forEach(k => { if (document.activeElement !== $(k)) $(k).value = state[k]; });
     if (document.activeElement !== $("qty")) $("qty").value = state.qty > 1 ? state.qty : "";
@@ -1016,9 +1053,10 @@ button, .btn { min-height: 44px; }
     $("orderLabel").textContent = areaLabel() || "";
     $("exampleBanner").hidden = !state.example;
     const sig = compareSig();
-    $("saveBtn").disabled = priced.length < 2 || state.example || sig === lastSavedSig;
+    $("saveBtn").disabled = priced.length < 2 || state.example || sig === lastSavedSig || !hasCity();
     $("saveBtn").textContent = sig === lastSavedSig ? "Saved" : "Save comparison";
-    $("orderBtn").disabled = !priced.length || state.example;
+    $("orderBtn").disabled = !priced.length || state.example || !hasCity();
+    $("cityNeeded").hidden = hasCity() || state.example || !priced.length;
     if (!$("orderPanel").hidden) renderOrderPanel();
     const rest = state.rest.trim();
     $("directLink").hidden = !rest;
@@ -1098,7 +1136,7 @@ button, .btn { min-height: 44px; }
 
   // ---------- Discover (live, anonymous) ----------
   let disc = { scope: null, stats: null, reviews: null, at: 0, timer: null, err: false };
-  const discScope = () => disc.scope || (areaKey() ? "area" : "city");
+  const discScope = () => disc.scope || (areaKey() && hasCity() ? "area" : hasCity() ? "city" : "all");
   function discArgs() {
     const s = discScope();
     return { p_city: s === "all" ? null : cityName(), p_area: s === "area" ? areaKey() : null };
@@ -1118,7 +1156,7 @@ button, .btn { min-height: 44px; }
     renderDiscover();
   }
   async function loadCityStats() {
-    if (!sb) return;
+    if (!sb || !hasCity()) return;
     const { data, error } = await sb.rpc("popular_stats", { p_city: cityName(), p_days: 90, p_area: null });
     if (!error) { cityStats = data; renderResult(); }
   }
@@ -1186,7 +1224,7 @@ button, .btn { min-height: 44px; }
   function dealDefaults() {
     return { dish: state.dish || "", variant: state.variant || "", qty: state.qty || 1, city: state.city, otherCity: state.otherCity || "", area: areaKey() && /^\d{6}$/.test(areaKey()) ? areaKey() : (state.area || ""), days: 30, mem: "none" };
   }
-  const dealCityName = () => deal.city === "other" ? (deal.otherCity.trim() || "") : (CITIES.find(c => c.id === deal.city) || CITIES[0]).name;
+  const dealCityName = () => deal.city === "other" ? (deal.otherCity.trim() || "") : (CITIES.find(c => c.id === deal.city) || NOCITY).name;
   const dealAreaKey = () => { const a = deal.area || ""; const pin = a.match(/\b\d{6}\b/); if (pin) return pin[0]; const loc = a.split(",")[0].trim().toLowerCase(); return loc ? loc.slice(0, 40) : null; };
   const myMemberApps = () => [["perkSwiggy", "swiggy"], ["perkZomato", "zomato"]].filter(([k]) => state.perks[k]).map(([, a]) => a);
   function ago2(ts) {
@@ -1272,7 +1310,7 @@ button, .btn { min-height: 44px; }
     return html + `</div>`;
   }
   function renderDealForm() {
-    $("dCity").innerHTML = CITIES.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+    $("dCity").innerHTML = `<option value="">Choose city</option>` + CITIES.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
     $("dDish").value = deal.dish; $("dVariant").value = deal.variant; $("dQty").value = deal.qty > 1 ? deal.qty : "";
     $("dCity").value = deal.city; $("dArea").value = deal.area; $("dOther").value = deal.otherCity; $("dOtherRow").hidden = deal.city !== "other";
     document.querySelectorAll("[data-days]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.days === deal.days));
@@ -1288,7 +1326,7 @@ button, .btn { min-height: 44px; }
     const box = $("dealResults");
     if (!configured) { box.innerHTML = `<div class="empty-cta"><h3>Community prices aren’t connected on this copy of Nom Nom.</h3><p>Find a deal needs the shared Supabase database (see the README). Guest history can’t be pooled across people.</p></div>`; return; }
     if (!q.dish) { $("dStatus").textContent = "Enter a dish to search."; $("dDish").focus(); return; }
-    if (!q.city) { $("dStatus").textContent = "Enter a city."; $("dOther").focus(); return; }
+    if (!q.city) { $("dStatus").textContent = "Choose a city."; (deal.city === "other" ? $("dOther") : $("dCity")).focus(); return; }
     $("dStatus").textContent = "Searching…";
     const run = ++dealRun;
     const call = (apps) => sb.rpc("find_deals", { p_city: q.city, p_dish: q.dish, p_variant: q.variant, p_area: q.area, p_qty: q.qty, p_days: q.days || null,
@@ -1338,24 +1376,79 @@ button, .btn { min-height: 44px; }
       || none(`Needs at least 3 reports from ${DEAL.minUsers}+ people per restaurant.`);
   }
 
+  // ---------- Spending ----------
+  // Counts orders only (from "I ordered this" or "Log an order"), by the month they were placed.
+  const monthKey = (t) => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
+  const monthName = (k, long) => new Date(+k.slice(0, 4), +k.slice(5) - 1, 1).toLocaleDateString("en-IN", long ? { month: "long", year: "numeric" } : { month: "short", year: "numeric" });
+  function spendByMonth(list) {
+    const m = {};
+    list.filter(h => h.ordered && +h.price > 0).forEach(h => {
+      const k = monthKey(h.at), x = m[k] ||= { total: 0, orders: 0, apps: {} };
+      x.total += +h.price; x.orders++;
+      const a = x.apps[h.ordered] ||= { total: 0, orders: 0 }; a.total += +h.price; a.orders++;
+    });
+    return m;
+  }
+  function renderSpend() {
+    const by = spendByMonth(history), now = monthKey(Date.now());
+    const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); const prev = monthKey(d);
+    const cur = by[now] || { total: 0, orders: 0, apps: {} }, last = by[prev];
+    $("spendLabel").textContent = monthName(now, true);
+    const budget = +state.budget || 0;
+    const vsLast = !last ? "" : cur.total === last.total ? `Same as ${monthName(prev, true).split(" ")[0]}`
+      : `${money(Math.abs(cur.total - last.total))} ${cur.total > last.total ? "more" : "less"} than ${monthName(prev, true).split(" ")[0]} (${money(last.total)})`;
+    let html = `<div class="figs spend-figs">
+      <div class="fig lead"><span>Spent this month</span><b>${money(cur.total)}</b></div>
+      ${budget ? `<div class="budget-bar ${cur.total > budget ? "over" : ""}" role="img" aria-label="${Math.round(cur.total / budget * 100)}% of budget used"><i style="width:${Math.min(cur.total / budget * 100, 100).toFixed(1)}%"></i></div>
+        <div class="fig"><span>${cur.total > budget ? "Over budget by" : "Left of " + money(budget) + " budget"}</span><b>${money(Math.abs(budget - cur.total))}</b></div>` : ""}
+      <div class="fig"><span>Orders</span><b>${cur.orders}</b></div>
+      ${cur.orders ? `<div class="fig"><span>Average order</span><b>${money(cur.total / cur.orders)}</b></div>` : ""}
+    </div>${vsLast ? `<p class="foot">${esc(vsLast)}.</p>` : ""}`;
+    const keys = Object.keys(by).sort().reverse();
+    if (!keys.length) {
+      html += `<p class="empty-note">No orders yet. Tap “I ordered this” after comparing, or “Log an order” for anything you ordered without comparing.</p>`;
+    } else {
+      const months = [now, ...keys.filter(k => k !== now)].slice(0, 6), max = Math.max(...months.map(k => by[k]?.total || 0), 1);
+      const apps = Object.entries(cur.apps).sort((a, b) => b[1].total - a[1].total);
+      html += `<div class="spend-grid"><div><p class="sub-h">By month</p><ul class="months">${months.map(k => { const x = by[k] || { total: 0, orders: 0 };
+          return `<li class="${k === now ? "now" : ""}"><span class="m">${monthName(k)}</span><span class="bar" aria-hidden="true"><i style="width:${(x.total / max * 100).toFixed(1)}%"></i></span>
+            <span class="t">${money(x.total)} <small>· ${x.orders} order${x.orders === 1 ? "" : "s"}</small></span></li>`; }).join("")}</ul></div>
+        <div><p class="sub-h">This month by app</p>${apps.length ? `<ul class="months">${apps.map(([n, x]) => `<li style="grid-template-columns:1fr auto"><span>${esc(n)}</span><span class="t">${money(x.total)} <small>· ${x.orders}</small></span></li>`).join("")}</ul>`
+          : `<p class="empty-note">No orders this month yet.</p>`}</div></div>`;
+    }
+    $("spend").innerHTML = html;
+    $("budget").value = budget || "";
+  }
+  function openLogForm() {
+    const names = [...new Set([...appList().map(a => a.name), ...Object.values(APPS).map(a => a.name)])];
+    $("lgApp").innerHTML = `<option value="">Choose app</option>` + names.map(n => `<option>${esc(n)}</option>`).join("") + `<option value="__other">Other…</option>`;
+    const today = new Date(), iso = (x) => new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const min = new Date(); min.setFullYear(min.getFullYear() - 1);
+    Object.assign($("lgDate"), { value: iso(today), max: iso(today), min: iso(min) });
+    ["lgAmt","lgDish","lgRest","lgOther"].forEach(k => $(k).value = ""); $("lgOtherRow").hidden = true; $("lgStatus").textContent = "";
+    $("logForm").hidden = false; $("logBtn").setAttribute("aria-expanded", "true"); $("lgApp").focus();
+  }
+  function closeLogForm() { $("logForm").hidden = true; $("logBtn").setAttribute("aria-expanded", "false"); }
+
   // ---------- History ----------
   function renderHistory() {
     const here = history;
     if (!here.length) {
       $("insights").innerHTML = `<p class="empty-note">Comparisons and orders you save show up here, with how much you’ve saved and which app wins most for you.</p>`;
     } else {
-      const wins = {}; here.forEach(h => wins[h.winner] = (wins[h.winner] || 0) + 1);
-      const [topApp, topN] = Object.entries(wins).sort((a, b) => b[1] - a[1])[0];
+      const compared = here.filter(h => !h.totals || Object.keys(h.totals).length > 1);
+      const wins = {}; compared.forEach(h => wins[h.winner] = (wins[h.winner] || 0) + 1);
+      const [topApp, topN] = Object.entries(wins).sort((a, b) => b[1] - a[1])[0] || ["—", 0];
       const saved = here.reduce((s, h) => s + (+h.saved || 0), 0), orders = here.filter(h => h.ordered).length;
       $("insights").innerHTML = `<div class="split hist-split"><div class="figs">
           <div class="fig lead"><span>Saved against the priciest app</span><b>${money(saved)}</b></div>
-          <div class="fig"><span>Cheapest for you, ${topN} of ${here.length} times</span><b>${esc(topApp)}</b></div>
+          ${topN ? `<div class="fig"><span>Cheapest for you, ${topN} of ${compared.length} times</span><b>${esc(topApp)}</b></div>` : ""}
           <div class="fig"><span>Orders logged</span><b>${orders}</b></div>
         </div>
         <ul class="hist">${here.slice(0, 30).map(h => `<li data-id="${esc(h.id)}">
           <div class="what"><div>${esc(h.dish || "Order")}${h.variant ? " (" + esc(h.variant) + ")" : ""}${h.rest ? " · " + esc(h.rest) : ""}</div>
-            <small>${new Date(h.at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} · ${esc(h.city || "")} · ${h.ordered ? `ordered on ${esc(h.ordered)}${h.price ? " for " + money(h.price) : ""}` : `${esc(h.winner)} at ${money(h.total)}`}</small></div>
-          <span class="amt">−${money(h.saved)}</span>
+            <small>${new Date(h.at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}${h.city && h.city !== "Not given" ? " · " + esc(h.city) : ""} · ${h.ordered ? `ordered on ${esc(h.ordered)}${h.price ? " for " + money(h.price) : ""}` : `${esc(h.winner)} at ${money(h.total)}`}</small></div>
+          <span class="amt">${h.saved > 0 ? "−" + money(h.saved) : ""}</span>
           <button type="button" class="quiet" data-del aria-label="Delete this entry" style="color:var(--ink-2)">✕</button>
           ${h.ordered ? `<div class="extra">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">${starsHtml(h.rating, "small", h.id)}<button type="button" class="quiet" data-rev style="font-size:13px">${h.review ? "Edit review" : "Write a review"}</button></div>
@@ -1365,6 +1458,7 @@ button, .btn { min-height: 44px; }
           </div>` : ""}
         </li>`).join("")}</ul></div>`;
     }
+    renderSpend();
     $("histFoot").innerHTML = store.cloud() ? `Synced to ${esc(user.email || displayName())}`
       : configured ? `This browser only · <a href="#login">Sign in</a>` : "This browser only";
   }
@@ -1627,6 +1721,30 @@ button, .btn { min-height: 44px; }
     }
   });
 
+  // ---------- Events: spending ----------
+  $("logBtn").addEventListener("click", () => $("logForm").hidden ? openLogForm() : closeLogForm());
+  $("lgCancel").addEventListener("click", closeLogForm);
+  $("lgApp").addEventListener("change", e => { $("lgOtherRow").hidden = e.target.value !== "__other"; if (e.target.value === "__other") $("lgOther").focus(); });
+  $("lgAmt").addEventListener("input", e => { const v = cleanAmount(e.target.value); if (v !== e.target.value) e.target.value = v; });
+  $("budgetBtn").addEventListener("click", () => { const r = $("budgetRow"); r.hidden = !r.hidden; $("budgetBtn").setAttribute("aria-expanded", !r.hidden); if (!r.hidden) $("budget").focus(); });
+  $("budget").addEventListener("input", e => { const v = e.target.value.replace(/\D/g, "").slice(0, 6); if (v !== e.target.value) e.target.value = v; state.budget = +v || 0; save(); renderSpend(); });
+  $("logForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const app = ($("lgApp").value === "__other" ? $("lgOther").value : $("lgApp").value).trim().slice(0, 40), amt = Math.round(+$("lgAmt").value || 0), st = $("lgStatus");
+    if (!app) { st.textContent = "Choose the app you ordered on."; $("lgApp").focus(); return; }
+    if (!(amt > 0)) { st.textContent = "Enter the amount you paid."; $("lgAmt").focus(); return; }
+    const [y, m, dd] = $("lgDate").value.split("-").map(Number), today = new Date();
+    const picked = y ? new Date(y, m - 1, dd, 13) : today, isToday = picked.toDateString() === today.toDateString();
+    if (picked > today && !isToday) { st.textContent = "The date can’t be in the future."; return; }
+    const rec = { at: isToday ? Date.now() : picked.getTime(), backdated: !isToday, city: hasCity() ? cityName() : "Not given", areaKey: hasCity() ? areaKey() : null,
+      dish: $("lgDish").value.trim().slice(0, 80), variant: "", rest: $("lgRest").value.trim().slice(0, 80), qty: 1, members: memberList(),
+      winner: app, total: amt, saved: 0, totals: { [app]: amt }, ordered: app, price: amt };
+    $("lgSave").disabled = true; st.textContent = "Saving…";
+    try { await store.add(rec); closeLogForm(); renderHistory(); toast(`Logged ${money(amt)} on ${app}`); }
+    catch { st.textContent = "Couldn’t save. Check your connection and try again."; }
+    $("lgSave").disabled = false;
+  });
+
   // ---------- Events: discover ----------
   $("pane-discover").addEventListener("click", async e => {
     const sc = e.target.closest("[data-scope]");
@@ -1707,7 +1825,7 @@ button, .btn { min-height: 44px; }
     $("emailBtn").disabled = true; msg.className = "msg"; msg.textContent = "Sending…";
     const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo } });
     $("emailBtn").disabled = false;
-    if (error) { msg.className = "msg err"; msg.textContent = error.status === 429 ? "Too many sign-in emails. Wait a few minutes and try again." : "Couldn’t send the link. Check the email address and try again."; }
+    if (error) { msg.className = "msg err"; msg.textContent = error.status === 429 ? "Too many sign-in emails right now. Wait a few minutes, or continue with Google." : /not authori[sz]ed/i.test(error.message || error.code || "") ? "Email sign-in isn’t open to everyone yet. Continue with Google instead." : "Couldn’t send the link. Check the email address and try again."; }
     else { msg.className = "msg ok"; msg.textContent = `Check ${email} for a sign-in link. Open it in this browser.`; }
   });
   $("googleBtn").addEventListener("click", async () => {
@@ -1716,17 +1834,15 @@ button, .btn { min-height: 44px; }
   });
 
   // ---------- Events: profile ----------
-  $("pfCity").addEventListener("change", () => $("pfOtherRow").hidden = $("pfCity").value !== "other");
   $("profileForm").addEventListener("submit", async e => {
     e.preventDefault();
-    const row = { id: user.id, name: $("pfName").value.trim().slice(0, 60), home_city: $("pfCity").value,
-      other_city: $("pfOther").value.trim().slice(0, 60), area: $("pfArea").value.trim().slice(0, 80),
+    const row = { id: user.id, name: $("pfName").value.trim().slice(0, 60), home_city: null, other_city: null, area: null,
       swiggy_one: $("pfSwiggy").checked, zomato_gold: $("pfZomato").checked, updated_at: new Date().toISOString() };
     $("pfStatus").textContent = "Saving…";
     const { error } = await sb.from("profiles").upsert(row);
     if (error) { $("pfStatus").textContent = "Couldn’t save. Try again."; return; }
     profile = row;
-    Object.assign(state, { city: row.home_city, otherCity: row.other_city, area: row.area, perks: { perkSwiggy: row.swiggy_one, perkZomato: row.zomato_gold } });
+    Object.assign(state, { perks: { perkSwiggy: row.swiggy_one, perkZomato: row.zomato_gold } });
     save(); disc.stats = null; cityStats = null; loadCityStats(); renderProfile(); $("pfStatus").textContent = "Saved";
   });
   $("clearHistBtn").addEventListener("click", () => $("clearConfirm").hidden = false);

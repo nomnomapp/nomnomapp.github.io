@@ -19,7 +19,9 @@ Live site: https://indranil-sscu.github.io/nom-nom/
 - **Platform links say where they go:** "Search dish on Swiggy", "Search dish on Zomato", "Open magicpin", "App only — no website", "Find restaurant online".
 - **Find a deal:** "What is the cheapest restaurant to order this dish from in my area, and through which app?" Answered from the final prices people actually paid (see below).
 - **Discover:** what people near you, in your city or everywhere have ordered and rated, with the number of contributions behind each figure. A separate *Cheapest, not most popular* section ranks by price: the cheapest restaurant for popular dishes, which apps come out cheapest, best-value restaurants, and restaurants that are consistently at or below the typical price. Area lists need at least 2 different people. Reviews are anonymous and filtered for abuse and personal details in the database.
-- **History and accounts:** save comparisons and orders in the browser, or sign in (email link) to keep them on every device.
+- **Monthly spending:** the History tab totals what you paid each month, from orders saved with *I ordered this* or added with *Log an order* (app, amount, date up to a year back, optional dish and restaurant). It shows this month's total, order count, average order, the change from last month, the last six months and this month by app. An optional monthly budget (kept in this browser) shows what's left or how far over you are.
+- **Nothing prefilled:** city, PIN and dish start empty. Your city and PIN stay in your browser only; they're never stored on your profile.
+- **History and accounts:** save comparisons and orders in the browser, or sign in with Google or an email link to keep them on every device.
 
 ## How Find a deal works
 
@@ -42,14 +44,28 @@ Only comparisons saved by signed-in users count. Guest history stays on its devi
 Sign-in and saved history use a free [Supabase](https://supabase.com) project. Until `config.js` is filled in, the site runs in guest mode.
 
 1. Create a free project at supabase.com.
-2. Open **SQL Editor**, paste the contents of [`schema.sql`](schema.sql) and run it (existing projects: run [`migrations/002_find_a_deal.sql`](migrations/002_find_a_deal.sql)). This creates the `profiles` and `comparisons` tables with row level security, so each person can only see their own data, plus the `popular_stats` function that serves the anonymous rankings. It's safe to run again after updates.
+2. Open **SQL Editor**, paste the contents of [`schema.sql`](schema.sql) and run it (existing projects: run [`migrations/002_find_a_deal.sql`](migrations/002_find_a_deal.sql), then [`migrations/003_spending.sql`](migrations/003_spending.sql)). This creates the `profiles` and `comparisons` tables with row level security, so each person can only see their own data, plus the `popular_stats` function that serves the anonymous rankings. It's safe to run again after updates.
 3. In **Authentication → URL Configuration**, set **Site URL** to `https://indranil-sscu.github.io/nom-nom/` and add the same URL under **Redirect URLs**.
-4. Optional, for Google sign-in: enable the Google provider under **Authentication → Providers**, then set `google: true` in `config.js`.
+4. Google sign-in (recommended, so anyone can sign in): see *Turning on Google sign-in* below. The page shows the Google button by itself once the provider is on.
 5. In **Project Settings → API**, copy the **Project URL** and the **anon public** key into `config.js`, then commit and push.
 
 The anon key is meant to be public; the row level security policies in `schema.sql` are what protect each person's data. Never put the `service_role` key in this repo.
 
-Supabase's built-in email sender allows only a few sign-in emails per hour. For more users, add your own SMTP server under **Authentication → Emails**.
+Supabase's built-in email sender only delivers to members of your Supabase team and allows a few emails per hour, which is why email links fail for most people. Google sign-in avoids this. To keep email links for everyone, add your own SMTP server (for example a free Resend or Brevo account) under **Authentication → Emails → SMTP Settings**.
+
+### Turning on Google sign-in
+
+Free; needs a Google account.
+
+1. Go to [console.cloud.google.com](https://console.cloud.google.com), create a project (for example "Nom Nom").
+2. **APIs & Services → OAuth consent screen** (Google Auth Platform → Branding): app name *Nom Nom*, your support email, then under **Audience** choose **External** and **Publish app** so anyone can sign in, not only test users. Only the default scopes (email, profile, openid) are used, so no Google review is needed.
+3. **APIs & Services → Credentials → Create credentials → OAuth client ID**, type **Web application**.
+   - Authorized JavaScript origins: `https://indranil-sscu.github.io`
+   - Authorized redirect URIs: `https://pdmvyujstqqqygwhsstr.supabase.co/auth/v1/callback`
+4. Copy the **Client ID** and **Client secret**.
+5. In Supabase: **Authentication → Sign In / Providers → Google**, switch it on, paste the Client ID and Client secret, save.
+
+Keep the client secret in Supabase only, never in this repo.
 
 ## Files
 
@@ -57,7 +73,8 @@ Supabase's built-in email sender allows only a few sign-in emails per hour. For 
 - `config.js`: Supabase project URL and anon key
 - `schema.sql`: full database setup (tables, access rules, moderation, stats, Find a deal)
 - `migrations/002_find_a_deal.sql`: the Find a deal update on its own, safe to run more than once
-- `tests/`: `npm install && npm test` runs the bill-calculation tests and the recommendation tests (the full schema loaded into an in-memory Postgres via PGlite). The site itself has no dependencies.
+- `migrations/003_spending.sql`: guards order dates for *Log an order* and removes home city and PIN from profiles
+- `tests/`: `npm install && npm test` runs the bill-calculation, recommendation and spending tests (the full schema loaded into an in-memory Postgres via PGlite). The site itself has no dependencies.
 
 ## Why prices aren't fetched automatically
 
