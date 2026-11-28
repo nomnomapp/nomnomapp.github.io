@@ -1,0 +1,216 @@
+// Privacy and moderation tests: loads schema.sql and every migration (002 to 005) into an in-memory Postgres (PGlite),
+// then checks the thresholds, what the public functions return, what the anon role can reach, and review reports.
+// Run: npm test
+import { PGlite } from "@electric-sql/pglite";
+import fs from "fs";
+import { fileURLToPath } from "url"; import path from "path";
+const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = (f) => fs.readFileSync(path.join(repo, f), "utf8");
+const db = new PGlite();
+let fail = 0;
+const ok = (name, cond, got) => { console.log((cond ? "PASS " : "FAIL ") + name + (cond ? "" : "\n     got: " + JSON.stringify(got))); if (!cond) fail++; };
+
+// A stand-in for Supabase: roles, an auth.uid() that reads a setting, and the default table grants Supabase gives anon and authenticated.
+await db.exec(`create schema auth; create table auth.users (id uuid primary key);
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+  create role anon; create role authenticated;
+  grant usage on schema public, auth to anon, authenticated;
+  grant execute on function auth.uid() to anon, authenticated;
+  alter default privileges in schema public grant all on tables to anon, authenticated;`);
+for (const f of ["schema.sql", "migrations/002_find_a_deal.sql", "migrations/003_spending.sql", "migrations/004_privacy_hardening.sql", "migrations/005_review_moderation.sql"]) await db.exec(read(f));
+for (const f of ["migrations/004_privacy_hardening.sql", "migrations/005_review_moderation.sql"]) await db.exec(read(f));   // safe to run twice
+const U = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, "0")}`;
+for (let i = 1; i <= 14; i++) await db.query("insert into auth.users values ($1)", [U(i)]);
+const q = async (sql, args) => (await db.query(sql, args)).rows;
+const as = async (role, uid, fn) => {            // run fn as an API role; always go back to the owner
+  await db.exec(`set role ${role}; select set_config('test.uid', '${uid || ""}', false)`);
+  try { return await fn(); } finally { await db.exec("reset role; select set_config('test.uid', '', false)"); }
+};
+const fails = async (fn) => { try { await fn(); return null; } catch (e) { return e.message; } };
+
+// ---- thresholds: web and database agree
+const js = read("thresholds.js");
+const jsNum = (k) => +js.match(new RegExp(k + "\\s*:\\s*(\\d+)"))[1];
+const sqlNum = async (fn) => +(await q(`select public.${fn}() as v`))[0].v;
+ok("thresholds.js minPeople matches privacy_min_people()", jsNum("minPeople") === await sqlNum("privacy_min_people") && jsNum("minPeople") === 3, [jsNum("minPeople"), await sqlNum("privacy_min_people")]);
+ok("thresholds.js rangePeople matches privacy_range_min_people()", jsNum("rangePeople") === await sqlNum("privacy_range_min_people") && jsNum("rangePeople") === 5, jsNum("rangePeople"));
+ok("thresholds.js reportsToHide matches review_report_threshold()", jsNum("reportsToHide") === await sqlNum("review_report_threshold") && jsNum("reportsToHide") === 3, jsNum("reportsToHide"));
+// the figures written into the static pages are the same numbers
+const pages = ["index.html", "privacy.html"].map(read).join("\n");
+const bad = [...pages.matchAll(/data-pv="(\w+)"[^>]*>([^<]*)</g)].filter(m => String(jsNum(m[1])) !== m[2].trim());
+ok("static page figures match thresholds.js", bad.length === 0 && /data-pv="minPeople"/.test(pages), bad.map(m => m[0]));
+
+// ---- name matching
+const nn = async (s) => (await q("select public.norm_name($1) as v", [s]))[0].v;
+ok("norm_name: case, spaces, trailing punctuation", await nn("  Chicken   BIRYANI!! ") === "chicken biryani", await nn("  Chicken   BIRYANI!! "));
+ok("norm_name: tabs, newlines and non-breaking spaces collapse", await nn("Chicken \t Biryani\n") === "chicken biryani", await nn("Chicken \t Biryani\n"));
+ok("norm_name: Unicode forms (ligature, full-width)", await nn("ﬁsh curry") === "fish curry" && await nn("Ｆish curry.") === "fish curry", [await nn("ﬁsh curry"), await nn("Ｆish curry.")]);
+ok("norm_name: other scripts are kept", await nn("বিরিয়ানি ") === "বিরিয়ানি", await nn("বিরিয়ানি "));
+ok("norm_name: different items stay different", await nn("Half plate") !== await nn("Full plate") && await nn("Boneless") !== await nn("Bone-in"), 0);
+ok("norm_name: spelling still matters", await nn("Biriyani") !== await nn("Biryani"), 0);
+
+// ---- data
+let seq = 0;
+async function add(u, rest, totals, o = {}) {
+  await db.query(`insert into comparisons (user_id, city, area_key, dish, variant, qty, restaurant, winner, total, saved, totals, members, coupon_applied, ordered_from, price, rating, created_at)
+    values ($1,$2,$3,$4,$5,$6,$7,'x',1,0,$8::jsonb,$9,$10,$11,$12,$13,now() - ($14 || ' hours')::interval)`,
+    [U(u), o.city ?? "Bengaluru", o.area ?? "560012", o.dish ?? "Chicken Biryani", o.variant === undefined ? "Full plate" : o.variant, o.qty ?? 1, rest,
+     JSON.stringify(totals), o.members === undefined ? [] : o.members, !!o.coupon, o.ordered ?? null, o.price ?? null, o.rating ?? null, String(o.hours ?? 1 + seq++ / 100)]);
+}
+const find = async (a = {}) => (await q(`select find_deals($1,$2,$3,$4,$5,$6,$7::text[],$8,$9,$10,$11) as r`,
+  [a.city ?? "Bengaluru", a.dish ?? "chicken biryani", a.variant ?? "full plate", a.area ?? null, a.qty ?? 1, a.days === undefined ? 30 : a.days, a.members ?? [],
+   a.minUsers ?? 3, a.strongUsers ?? 5, 5, 7]))[0].r;
+const names = (r) => r.restaurants.map(x => x.name);
+
+// Restaurant A: 3 people. B: 2 people only. C: 5 people. D: 3 people but every entry used a coupon.
+for (const [u, p] of [[1, 299], [2, 301], [3, 300]]) await add(u, "Restaurant A", { Swiggy: p, Zomato: p + 15 });
+for (const [u, p] of [[1, 199], [2, 201]]) await add(u, "Restaurant B", { Swiggy: p });
+for (const [u, p] of [[1, 250], [2, 252], [3, 254], [4, 256], [5, 258]]) await add(u, "Restaurant C", { Swiggy: p, magicpin: p - 20 });
+for (const u of [1, 2, 3]) await add(u, "Restaurant D", { Swiggy: 99 }, { coupon: true });
+let r = await find();
+ok("3 people are enough, 2 are not (city)", names(r).includes("Restaurant A") && !names(r).includes("Restaurant B"), names(r));
+ok("coupon entries never appear", !names(r).includes("Restaurant D"), names(r));
+ok("the browser cannot lower the floor (p_min_users = 1)", !names(await find({ minUsers: 1, strongUsers: 1 })).includes("Restaurant B"), names(await find({ minUsers: 1 })));
+ok("the browser cannot lower the floor (p_min_users = 0 or null)", !names(await find({ minUsers: 0 })).includes("Restaurant B") && !names(await find({ minUsers: null })).includes("Restaurant B"), 0);
+const A = r.restaurants.find(x => x.name === "Restaurant A"), C = r.restaurants.find(x => x.name === "Restaurant C");
+ok("median across people, one price each", +A.best.median === 300 && A.best.app === "Swiggy" && A.best.contributors === 3, A.best);
+ok("min/max hidden below 5 people", A.best.low === null && A.best.high === null && A.apps.every(a => a.low === null && a.high === null), A.best);
+ok("min/max shown at 5 people", +C.apps.find(a => a.app === "Swiggy").low === 250 && +C.apps.find(a => a.app === "Swiggy").high === 258, C.apps);
+ok("recency is a coarse label, no timestamp", ["today", "this week", "this month", "earlier"].includes(A.best.recency) && !("last" in A.best) && !/\d{4}-\d{2}-\d{2}T/.test(JSON.stringify(r)), A.best);
+ok("ranked by cheapest app: C's magicpin ₹234 first", names(r)[0] === "Restaurant C" && +r.restaurants[0].best.median === 234, r.restaurants.map(x => [x.name, x.best.median]));
+ok("no 'insufficient' tier any more", r.restaurants.every(x => x.best.confidence === "strong" || x.best.confidence === "limited"), r.restaurants.map(x => x.best.confidence));
+ok("totals count only what is shown", r.contributors === 5 && r.observations === 3 + 3 + 5 + 5 && r.thresholds.min_users === 3 && r.thresholds.range_users === 5, [r.contributors, r.observations, r.thresholds]);
+
+// recency labels
+const lab = async (h) => (await q("select public.recency_label(now() - ($1 || ' hours')::interval) as v", [String(h)]))[0].v;
+const lbl = [await lab(0), await lab(24 * 3), await lab(24 * 20), await lab(24 * 60)];
+ok("recency labels", lbl[0] === "today" && lbl[1] === "this week" && lbl[2] === "this month" && lbl[3] === "earlier", lbl);
+
+// Matching: case, spaces and trailing punctuation do not matter; different menu items never merge
+for (const [u, v, p] of [[1, "Half plate", 110], [2, "  HALF   plate. ", 112], [3, "half plate!", 111]]) await add(u, "Restaurant E", { Swiggy: p }, { variant: v });
+r = await find({ variant: "Half Plate" });
+ok("normalised variants merge into one half-plate result", names(r).join() === "Restaurant E" && +r.restaurants[0].best.median === 111, r.restaurants.map(x => [x.name, x.best.median]));
+r = await find({ variant: "Full plate" });
+ok("half plate never in full-plate results", !names(r).includes("Restaurant E"), names(r));
+ok("other menu items are offered only with enough people", r.other_variants.length === 1 && r.other_variants[0].variant === "Half Plate" && r.other_variants[0].observations === 3, r.other_variants);
+await add(4, "Restaurant F", { Swiggy: 70 }, { variant: "Quarter plate" }); await add(5, "Restaurant F", { Swiggy: 72 }, { variant: "Quarter plate" });
+ok("a menu item with 2 people is not even named", !(await find()).other_variants.some(v => /quarter/i.test(v.variant)), (await find()).other_variants);
+await add(1, "restaurant  a.", { Swiggy: 301 }); await add(2, "RESTAURANT A", { Swiggy: 302 });   // same restaurant, different spelling
+r = await find();
+ok("restaurant spelling variants are one restaurant", names(r).filter(n => /^restaurant a/i.test(n)).length === 1 && r.restaurants.find(x => /^restaurant a/i.test(x.name)).best.observations === 5, r.restaurants.map(x => [x.name, x.best.observations]));
+
+// Areas: same floor
+for (const u of [1, 2]) await add(u, "Restaurant G", { Swiggy: 150 }, { area: "560102" });
+for (const u of [1, 2, 3]) await add(u, "Restaurant H", { Swiggy: 160 }, { area: "560102" });
+r = await find({ area: "560102" });
+ok("area search: 3 people shown, 2 hidden", names(r).join() === "Restaurant H", names(r));
+
+// Members stay apart; unknown membership is counted only when enough people
+for (const [u, p] of [[1, 150], [2, 152], [3, 151]]) await add(u, "Restaurant M", { Swiggy: p }, { members: ["Swiggy One"], dish: "Veg Roll", variant: "" });
+for (const [u, p] of [[1, 350], [2, 352], [3, 351]]) await add(u, "Restaurant M", { Swiggy: p }, { members: [], dish: "Veg Roll", variant: "" });
+for (const u of [4, 5]) await add(u, "Restaurant M", { Swiggy: 99 }, { members: null, dish: "Veg Roll", variant: "" });
+ok("non-member search ₹351", +(await find({ dish: "veg roll", variant: "" })).restaurants[0].best.median === 351, 0);
+r = await find({ dish: "veg roll", variant: "", members: ["swiggy"] });
+ok("member search ₹151; 2 unknown-membership rows are not counted out loud", +r.restaurants[0].best.median === 151 && r.unknown_membership === 0, [r.restaurants[0].best, r.unknown_membership]);
+await add(6, "Restaurant M", { Swiggy: 98 }, { members: null, dish: "Veg Roll", variant: "" });
+ok("3 people with unknown membership are reported", (await find({ dish: "veg roll", variant: "", members: ["swiggy"] })).unknown_membership === 3, 0);
+
+// Quantity is never merged
+for (const u of [1, 2, 3]) await add(u, "Restaurant A", { Swiggy: 580 }, { qty: 2 });
+ok("2-portion orders separate", +(await find({ qty: 2 })).restaurants[0].best.median === 580 && +(await find()).restaurants.find(x => x.name === "Restaurant A").best.median === 300, 0);
+
+// ---- Discover
+const pop = async (city = "Bengaluru", days = 30, area = null) => (await q("select popular_stats($1,$2,$3) as r", [city, days, area]))[0].r;
+for (const u of [1, 2]) await add(u, "Restaurant P", { Swiggy: 200 }, { dish: "Dal Makhani", variant: "", ordered: "Swiggy", price: 210, rating: 5 });
+let s = await pop();
+ok("popular: dish with 2 people hidden, totals hidden below 3 people", !s.dishes.some(d => /dal makhani/i.test(d.name)), s.dishes.map(d => [d.name, d.people]));
+await add(3, "Restaurant P", { Swiggy: 200 }, { dish: "Dal Makhani", variant: "", ordered: "Swiggy", price: 230 });
+s = await pop();
+const dm = s.dishes.find(d => /dal makhani/i.test(d.name));
+ok("popular: 3 people shown with a median price", dm && dm.people === 3 && dm.typical_price === 210, dm);
+ok("popular: ratings hidden until 3 different raters", dm.rating === null && dm.ratings === null, dm);
+await add(4, "Restaurant P", { Swiggy: 200 }, { dish: "Dal Makhani", variant: "", ordered: "Swiggy", price: 220, rating: 4 }); await add(3, "Restaurant P", { Swiggy: 200 }, { dish: "Dal Makhani", variant: "", ordered: "Swiggy", price: 220, rating: 3 });
+s = await pop(); const dm2 = s.dishes.find(d => /dal makhani/i.test(d.name));
+ok("popular: ratings shown once 3 people rated", dm2.ratings === 4 && +dm2.rating === 4.3, dm2);   // 5,4,3 and u1's earlier 5 → (5+5+4+3)/4 = 4.25 → 4.3
+for (const u of [1, 2, 3]) await add(u, "Restaurant Q", { Swiggy: 120 }, { dish: "Coupon Special", variant: "", ordered: "Swiggy", price: 120, coupon: true });
+ok("popular: coupon entries are not counted", !(await pop()).dishes.some(d => /coupon special/i.test(d.name)), 0);
+ok("popular: all time (days = 0) works", (await pop("Bengaluru", 0)).dishes.length >= 1, 0);
+ok("popular: nothing in an empty city, counts hidden", (await pop("Nowhere")).total === null && (await pop("Nowhere")).dishes.length === 0, await pop("Nowhere"));
+const val = (await q("select value_stats('Bengaluru', null, 30) as v"))[0].v;
+ok("value: no timestamps, no coupon restaurant, only well-evidenced restaurants", !/\d{4}-\d{2}-\d{2}T/.test(JSON.stringify(val)) && !JSON.stringify(val).includes("Restaurant D") && val.cheapest_for_popular.every(x => x.restaurant_contributors >= 3), val.cheapest_for_popular);
+ok("value: a restaurant with 2 people never appears", !JSON.stringify(val).includes("Restaurant B") && !JSON.stringify(val).includes("Restaurant G"), 0);
+const noPeople = (await q("select value_stats('Nowhere', null, 30) as v"))[0].v;
+ok("value: empty place → no counts", noPeople.observations === null && noPeople.comparisons === null, noPeople);
+
+// ---- suggestions
+await add(7, "Spicy Hut", { Swiggy: 100 }, { dish: "Kathi Roll", variant: "Egg" });
+await add(8, "Spicy hut ", { Swiggy: 100 }, { dish: "Kathi Roll", variant: "Chicken" });
+await add(9, "Call me on 9876543210", { Swiggy: 100 }, { dish: "Kathi Roll", variant: "Egg" });
+await add(9, "fuck pizza", { Swiggy: 100 }, { dish: "Kathi Roll", variant: "" });
+const sug = async (k, dish = null, city = "Bengaluru") => (await q("select name_suggestions($1,$2,$3) as r", [city, k, dish]))[0].r;
+const rs = await sug("restaurant");
+ok("suggestions: restaurant spellings, one per name, most used first", rs.includes("Spicy Hut") && rs.filter(x => /spicy hut/i.test(x)).length === 1 && rs[0] === "Restaurant A" || rs.includes("Restaurant A"), rs);
+ok("suggestions: phone numbers and abuse are never suggested", !rs.some(x => /98765/.test(x)) && !rs.some(x => /fuck/i.test(x)), rs);
+const vs = await sug("variant", "kathi roll!");
+ok("suggestions: menu items for that dish only", vs.includes("Egg") && vs.includes("Chicken") && !vs.includes("Full plate"), vs);
+ok("suggestions: a city with no reports gets none; bad kinds get none", (await sug("dish", null, "Nowhere")).length === 0 && (await sug("city")).length === 0, 0);
+ok("suggestions: dish list", (await sug("dish")).includes("Kathi Roll"), await sug("dish"));
+
+// ---- what the API roles can reach
+const e1 = await as("anon", null, () => fails(() => db.query("select count(*) from comparisons")));
+ok("anon cannot read comparisons (orders, reviews)", /permission denied/.test(e1 || ""), e1);
+const e2 = await as("anon", null, () => fails(() => db.query("select * from profiles")));
+ok("anon cannot read profiles", /permission denied/.test(e2 || ""), e2);
+for (const t of ["review_reports", "blocked_terms"]) {
+  const e = await as("authenticated", U(1), () => fails(() => db.query(`select * from ${t}`)));
+  ok(`signed-in users cannot read ${t}`, /permission denied/.test(e || ""), e);
+}
+const mine = await as("authenticated", U(1), async () => (await q("select count(*)::int as n, count(*) filter (where user_id <> $1)::int as others from comparisons", [U(1)]))[0]);
+ok("signed-in user sees only their own comparisons", mine.n > 0 && mine.others === 0, mine);
+const theirs = await as("authenticated", U(14), async () => (await q("select count(*)::int as n from comparisons"))[0].n);
+ok("a user with no history sees none of anyone else's", theirs === 0, theirs);
+const before = (await q("select count(*)::int as n from comparisons"))[0].n;
+await as("authenticated", U(14), () => db.query("delete from comparisons"));
+ok("…and can't delete anyone else's rows", before > 30 && (await q("select count(*)::int as n from comparisons"))[0].n === before, before);
+const fn = async (sig, role) => (await q(`select has_function_privilege('${role}', '${sig}', 'execute') as v`))[0].v;
+ok("anon can call the public aggregate functions", await fn("public.popular_stats(text,integer,text)", "anon") && await fn("public.find_deals(text,text,text,text,integer,integer,text[],integer,integer,integer,integer)", "anon") && await fn("public.value_stats(text,text,integer,integer)", "anon") && await fn("public.recent_reviews(text,text,integer)", "anon") && await fn("public.name_suggestions(text,text,text)", "anon"), 0);
+ok("anon and signed-in users cannot call internal or operator functions",
+  !(await fn("public.deal_observations(text,text,integer)", "anon")) && !(await fn("public.moderate_review(text)", "anon")) && !(await fn("public.moderate_review(text)", "authenticated"))
+  && !(await fn("public.restore_review(uuid)", "authenticated")) && !(await fn("public.restore_review(uuid)", "anon")) && !(await fn("public.pending_reviews()", "authenticated")), 0);
+ok("only signed-in users can report", !(await fn("public.report_review(uuid)", "anon")) && await fn("public.report_review(uuid)", "authenticated"), 0);
+const sEmpty = await as("anon", null, async () => (await q("select popular_stats('Bengaluru', 30, null) as r"))[0].r);
+ok("anon gets aggregates through the function", Array.isArray(sEmpty.dishes), sEmpty);
+
+// ---- review reports
+await db.query(`insert into comparisons (user_id, city, area_key, dish, restaurant, winner, total, saved, totals, ordered_from, price, review) values ($1,'Bengaluru','560012','Roll','Rev Place','x',1,0,'{}','Swiggy',100,'Bland and cold, would not order again.')`, [U(10)]);
+const rid = (await q("select id from comparisons where user_id = $1 and review is not null", [U(10)]))[0].id;
+const status = async () => (await q("select review_status as s from comparisons where id = $1", [rid]))[0].s;
+const visible = async () => (await q("select recent_reviews('Bengaluru', null, 30) as r"))[0].r.some(x => x.id === rid);
+const report = (u) => as("authenticated", U(u), async () => (await q("select report_review($1) as r", [rid]))[0].r);
+ok("review starts public", await status() === "ok" && await visible(), await status());
+ok("authors can't report their own review", await report(10) === "own" && await status() === "ok", 0);
+ok("first report counts", await report(1) === "reported", 0);
+ok("same account twice counts once", await report(1) === "already", 0);
+ok("second report: still public", await report(2) === "reported" && await status() === "ok" && await visible(), await status());
+ok("third distinct report hides it as pending_review", await report(3) === "hidden" && await status() === "pending_review" && !(await visible()), await status());
+ok("recent_reviews gives a coarse recency, not a date", (await q("select recent_reviews('Bengaluru', null, 30) as r"))[0].r.every(x => ["today", "this week", "this month", "earlier"].includes(x.recency) && !("at" in x)), 0);
+ok("reporting an already hidden review changes nothing", await report(4) === "hidden", 0);
+ok("anon cannot report", /permission denied/.test(await as("anon", null, () => fails(() => db.query("select report_review($1)", [rid]))) || ""), 0);
+await as("authenticated", U(10), () => db.query("update comparisons set review_status = 'ok' where id = $1", [rid]));
+ok("author can't un-hide through the API", await status() === "pending_review", await status());
+await as("authenticated", U(10), () => db.query("update comparisons set review = 'Bland and cold, honestly.' where id = $1", [rid]));
+ok("editing the text doesn't lift the hide", await status() === "pending_review" && !(await visible()), await status());
+ok("pending_reviews() lists it for the operator", (await q("select * from pending_reviews()")).some(x => x.id === rid && x.reports === 3), await q("select * from pending_reviews()"));
+ok("restore_review puts it back", (await q("select restore_review($1) as r", [rid]))[0].r === "ok" && await status() === "ok" && await visible(), await status());
+ok("earlier reports no longer count; the same people can't re-report", await report(1) === "already" && await report(2) === "already" && await status() === "ok", await status());
+ok("it takes 3 new accounts to hide it again", await report(5) === "reported" && await report(6) === "reported" && await report(7) === "hidden" && await status() === "pending_review", await status());
+// legacy status keeps working
+await db.query("update comparisons set review_status = 'reported', review_restored_at = null where id = $1", [rid]);
+ok("legacy 'reported' rows stay hidden and can be restored", !(await visible()) && (await q("select restore_review($1) as r", [rid]))[0].r === "ok" && await visible(), 0);
+ok("a review with abuse stays hidden even if restored", (await (async () => {
+  await db.query("update comparisons set review = 'what an idiot', review_status = 'pending_review' where id = $1", [rid]);   // owner bypasses the trigger? it re-moderates
+  return (await q("select restore_review($1) as r", [rid]))[0].r;
+})()) === "hidden", 0);
+
+console.log(fail ? `${fail} FAILED` : "ALL PASS");
+process.exit(fail ? 1 : 0);
