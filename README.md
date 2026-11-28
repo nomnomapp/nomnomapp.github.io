@@ -2,7 +2,7 @@
 
 A minimal web page for comparing what food delivery apps in India charge for the same order, with delivery fees, platform fees, GST, discounts and memberships counted.
 
-Live site: https://indranil-sscu.github.io/cheapest-plate/
+Live site: https://indranil-sscu.github.io/nom-nom/
 
 ## What it does
 
@@ -21,7 +21,7 @@ Sign-in and saved history use a free [Supabase](https://supabase.com) project. U
 
 1. Create a free project at supabase.com.
 2. Open **SQL Editor**, paste the contents of [`schema.sql`](schema.sql) and run it. This creates the `profiles` and `comparisons` tables with row level security, so each person can only see their own data, plus the `popular_stats` function that serves the anonymous rankings. It's safe to run again after updates.
-3. In **Authentication → URL Configuration**, set **Site URL** to `https://indranil-sscu.github.io/cheapest-plate/` and add the same URL under **Redirect URLs**.
+3. In **Authentication → URL Configuration**, set **Site URL** to `https://indranil-sscu.github.io/nom-nom/` and add the same URL under **Redirect URLs**.
 4. Optional, for Google sign-in: enable the Google provider under **Authentication → Providers**, then set `google: true` in `config.js`.
 5. In **Project Settings → API**, copy the **Project URL** and the **anon public** key into `config.js`, then commit and push.
 
