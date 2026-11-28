@@ -4,298 +4,333 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nom Nom</title>
-<meta name="description" content="Compare food delivery prices across Swiggy, Zomato, magicpin and more, with fees, offers and memberships counted.">
+<meta name="description" content="Compare food delivery prices across Swiggy, Zomato, magicpin and more, and see what people near you are eating.">
 <style>
-/* Layout: one narrow column of iOS-style grouped sections; the ranked result strip is the signature. */
+/* Layout: compact single column, three tabs; grouped iOS-style lists; the ranked price strip is the signature. */
 :root {
   --ground: #F2F2F5; --surface: #FFFFFF; --ink: #111114; --ink-2: #5E5E66; --hair: rgba(60,60,67,.18);
-  --fill: #EDEDF1; --tint: #0A5FD1; --save: #157A3E; --save-soft: #E3F3E8; --warn: #9A5B00; --danger: #C62828;
+  --fill: #EDEDF1; --tint: #0A5FD1; --save: #157A3E; --save-soft: #E3F3E8; --warn: #9A5B00; --danger: #C62828; --star: #E39A00;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, system-ui, sans-serif;
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, system-ui, sans-serif;
   --r: 12px; color-scheme: light;
 }
 @media (prefers-color-scheme: dark) { :root {
   --ground: #000000; --surface: #1C1C1E; --ink: #F2F2F7; --ink-2: #A1A1AA; --hair: rgba(84,84,88,.6);
-  --fill: #2C2C2E; --tint: #4C9BFF; --save: #3DD17A; --save-soft: rgba(61,209,122,.14); --warn: #FFB340; --danger: #FF6B6B; color-scheme: dark;
+  --fill: #2C2C2E; --tint: #4C9BFF; --save: #3DD17A; --save-soft: rgba(61,209,122,.14); --warn: #FFB340; --danger: #FF6B6B; --star: #FFC145; color-scheme: dark;
 } }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--ground); }
+html { background: var(--ground); }
 body {
-  margin: 0; background: var(--ground); color: var(--ink); font: 17px/1.4 var(--font); -webkit-font-smoothing: antialiased;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px 64px;
+  margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.35 var(--font); -webkit-font-smoothing: antialiased;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-top: calc(env(safe-area-inset-top, 0px) + 10px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 40px);
 }
-main, .view { max-width: 620px; margin: 0 auto; display: grid; gap: 28px; }
-.topbar { max-width: 620px; margin: 0 auto 8px; display: flex; justify-content: flex-end; align-items: center; gap: 8px; min-height: 40px; }
-.topbar .back { margin-right: auto; }
-.avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--tint); color: #fff; display: inline-grid; place-items: center; font: 600 15px/1 var(--font); }
-h1 { font: 700 34px/1.15 var(--font-display); letter-spacing: -.02em; margin: 0 0 4px; text-wrap: balance; }
-.lede { color: var(--ink-2); margin: 0; max-width: 52ch; }
-section { display: grid; gap: 8px; }
-.cap { font-size: 13px; color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; padding-left: 16px; margin: 0; }
-.foot { font-size: 13px; color: var(--ink-2); padding-inline: 16px; margin: 0; }
+.wrap { max-width: 560px; margin: 0 auto; display: grid; gap: 14px; }
+.bar { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.brand { font: 800 22px/1 var(--font-display); letter-spacing: -.02em; margin-right: auto; }
+.brand span { color: var(--save); }
+.avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--tint); color: #fff; display: inline-grid; place-items: center; font: 600 14px/1 var(--font); }
+h1 { font: 700 26px/1.15 var(--font-display); letter-spacing: -.02em; margin: 0; }
+section { display: grid; gap: 6px; }
+.cap { font-size: 12px; color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; padding-left: 14px; margin: 0; display: flex; justify-content: space-between; padding-right: 14px; }
+.foot { font-size: 12px; color: var(--ink-2); padding-inline: 14px; margin: 0; }
 .group { background: var(--surface); border-radius: var(--r); overflow: hidden; }
-.row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 16px; position: relative; }
-.row + .row::before, .sep::before, .toggle + .toggle::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: .5px solid var(--hair); }
+.row { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 14px; position: relative; }
+.row + .row::before, .sep::before, .toggle + .toggle::before, .acc + .acc::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; border-top: .5px solid var(--hair); }
 .sep { position: relative; }
-.row label { flex: 0 0 auto; min-width: 92px; }
-.row input, .row select { flex: 1; min-width: 0; font: inherit; color: var(--ink); background: transparent; border: 0; text-align: right; padding: 8px 0; outline: none; }
+.row label { flex: 0 0 auto; min-width: 84px; font-size: 15px; }
+.row input, .row select { flex: 1; min-width: 0; font: inherit; color: var(--ink); background: transparent; border: 0; text-align: right; padding: 6px 0; outline: none; }
 .row select { appearance: none; -webkit-appearance: none; cursor: pointer; color: var(--tint); }
 .row input::placeholder { color: var(--ink-2); opacity: .7; }
 .row:focus-within { background: color-mix(in srgb, var(--tint) 6%, transparent); }
+.two { display: grid; grid-template-columns: 1fr 1fr; }
+.two .row + .row::before { left: 0; top: 8px; bottom: 8px; right: auto; border-top: 0; border-left: .5px solid var(--hair); }
+.two .row label { min-width: 0; }
 button, .btn {
-  font: 500 15px/1 var(--font); border: 0; border-radius: 999px; padding: 0 16px; min-height: 36px;
+  font: 500 14px/1 var(--font); border: 0; border-radius: 999px; padding: 0 14px; min-height: 34px;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
   background: var(--fill); color: var(--tint); text-decoration: none; white-space: nowrap;
 }
-button:disabled { opacity: .5; cursor: default; }
+button:disabled { opacity: .45; cursor: default; }
 :focus-visible { outline: 3px solid color-mix(in srgb, var(--tint) 55%, transparent); outline-offset: 2px; }
 .primary { background: var(--tint) !important; color: #fff !important; }
-.quiet { background: transparent !important; padding: 0 8px; }
-.wide { width: 100%; min-height: 48px; font-size: 17px; }
+.quiet { background: transparent !important; padding: 0 6px; }
+.wide { width: 100%; min-height: 46px; font-size: 16px; }
 .danger { color: var(--danger) !important; }
-.tag { font-size: 13px; color: var(--ink-2); }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; }
-.chip { font: 500 15px/1 var(--font); min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--hair); background: transparent; color: var(--ink-2); }
+.tag { font-size: 12px; color: var(--ink-2); }
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--fill); border-radius: 10px; padding: 2px; }
+.tabs button { background: transparent; color: var(--ink); min-height: 32px; border-radius: 8px; font-size: 14px; }
+.tabs button[aria-selected="true"] { background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.15); font-weight: 600; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--fill); border-radius: 9px; padding: 2px; }
+.seg button { background: transparent; color: var(--ink); min-height: 28px; border-radius: 7px; font-size: 13px; }
+.seg button[aria-pressed="true"] { background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.15); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px; }
+.chip { font: 500 14px/1 var(--font); min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--hair); background: transparent; color: var(--ink-2); }
 .chip[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
-.winner { padding: 18px 16px 6px; display: grid; gap: 2px; }
-.winner .eyebrow { font-size: 13px; font-weight: 600; color: var(--save); letter-spacing: .02em; }
-.winner .big { font: 700 40px/1.1 var(--font-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.winner .big small { font: 600 20px/1 var(--font); color: var(--ink-2); letter-spacing: 0; margin-left: 6px; }
-.winner .note { color: var(--ink-2); font-size: 15px; }
-.winner .hint { color: var(--warn); font-size: 15px; margin-top: 4px; }
-.winner.empty .big { font-size: 22px; color: var(--ink-2); }
-.strip { display: grid; gap: 10px; padding: 14px 16px 12px; }
-.bar { display: grid; grid-template-columns: 96px 1fr auto; align-items: center; gap: 10px; font-size: 15px; }
-.bar .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.track { height: 10px; background: var(--fill); border-radius: 5px; overflow: hidden; }
-.fillbar { display: block; height: 100%; background: var(--ink-2); opacity: .45; border-radius: 5px; transition: width .35s ease; }
-.bar.best .fillbar { background: var(--save); opacity: 1; }
-.bar.best .amt { color: var(--save); font-weight: 600; }
-.amt { font-variant-numeric: tabular-nums; min-width: 64px; text-align: right; }
-.bar.none .amt { color: var(--ink-2); }
-.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 4px 16px 16px; }
-.bill-head { display: flex; align-items: center; gap: 8px; padding: 12px 16px 4px; flex-wrap: wrap; }
-.bill-head h3 { margin: 0; font: 600 17px/1.2 var(--font); flex: 1; min-width: 0; }
-.bill-head .tot { font-variant-numeric: tabular-nums; font-weight: 600; }
-.bill-head .tot.best { color: var(--save); }
-.pill { font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: var(--save-soft); color: var(--save); margin-left: 8px; vertical-align: 2px; }
-.bill .row input { font-variant-numeric: tabular-nums; }
-.bill .row label { color: var(--ink-2); font-size: 15px; }
-.filler { padding: 10px 16px 14px; display: grid; gap: 8px; }
-.filler-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-textarea { width: 100%; min-height: 96px; font: 15px/1.4 var(--font); color: var(--ink); background: var(--fill); border: 0; border-radius: 10px; padding: 10px 12px; resize: vertical; }
-.status { font-size: 13px; color: var(--ink-2); }
+/* Result */
+.winner { padding: 14px 14px 4px; display: grid; gap: 2px; }
+.winner .eyebrow { font-size: 12px; font-weight: 600; color: var(--save); }
+.winner .big { font: 700 32px/1.1 var(--font-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.winner .big small { font: 600 17px/1 var(--font); color: var(--ink-2); letter-spacing: 0; margin-left: 6px; }
+.winner .note { color: var(--ink-2); font-size: 14px; }
+.winner .hint { color: var(--warn); font-size: 14px; }
+.winner .fair { font-size: 14px; }
+.winner.empty .big { font-size: 18px; color: var(--ink-2); }
+.strip { display: grid; gap: 7px; padding: 10px 14px; }
+.bar-row { display: grid; grid-template-columns: 84px 1fr auto; align-items: center; gap: 10px; font-size: 14px; }
+.bar-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.track { height: 8px; background: var(--fill); border-radius: 4px; overflow: hidden; display: block; }
+.fillbar { display: block; height: 100%; background: var(--ink-2); opacity: .45; border-radius: 4px; transition: width .35s ease; }
+.bar-row.best .fillbar { background: var(--save); opacity: 1; }
+.bar-row.best .amt { color: var(--save); font-weight: 600; }
+.amt { font-variant-numeric: tabular-nums; min-width: 56px; text-align: right; }
+.bar-row.none .amt { color: var(--ink-2); }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; padding: 2px 14px 12px; }
+.actions .tag { margin-right: auto; }
+/* App bills as an accordion */
+.acc { position: relative; }
+.acc-head { width: 100%; display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 14px; background: transparent; border-radius: 0; color: var(--ink); font-size: 16px; font-weight: 500; }
+.acc-head .nm { margin-right: auto; text-align: left; }
+.acc-head .tot { font-variant-numeric: tabular-nums; font-weight: 600; }
+.acc-head .tot.best { color: var(--save); }
+.acc-head .tot.empty { color: var(--ink-2); font-weight: 400; font-size: 14px; }
+.chev { color: var(--ink-2); transition: transform .2s; font-size: 13px; }
+.acc[open] .chev { transform: rotate(90deg); }
+.acc-body { padding-bottom: 8px; }
+.acc-body .row label { color: var(--ink-2); font-size: 14px; }
+.acc-body .row { min-height: 40px; }
+.pill { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: var(--save-soft); color: var(--save); }
+.filler { padding: 8px 14px 4px; display: grid; gap: 6px; }
+.btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+textarea { width: 100%; min-height: 76px; font: 14px/1.4 var(--font); color: var(--ink); background: var(--fill); border: 0; border-radius: 10px; padding: 8px 10px; resize: vertical; }
+.status { font-size: 12px; color: var(--ink-2); }
 .status.err { color: var(--warn); }
-.banner { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: var(--surface); border-radius: var(--r); padding: 12px 16px; font-size: 15px; color: var(--ink-2); }
-.add { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 12px 16px; }
-.field { font: inherit; color: var(--ink); background: var(--fill); border: 0; border-radius: 10px; padding: 8px 12px; min-width: 0; min-height: 44px; width: 100%; }
-.toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 6px 16px; position: relative; cursor: pointer; }
-.toggle input { appearance: none; -webkit-appearance: none; width: 51px; height: 31px; border-radius: 16px; background: var(--fill); position: relative; cursor: pointer; flex: none; transition: background .2s; margin: 0; }
-.toggle input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.2); transition: transform .2s; }
+.banner { display: flex; gap: 10px; align-items: center; justify-content: space-between; background: var(--surface); border-radius: var(--r); padding: 8px 8px 8px 14px; font-size: 13px; color: var(--ink-2); }
+details.more > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; font-size: 15px; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary .chev { margin-left: auto; }
+details.more[open] > summary .chev { transform: rotate(90deg); }
+.add { display: grid; grid-template-columns: 1fr auto; gap: 6px; padding: 10px 14px; }
+.field { font: inherit; color: var(--ink); background: var(--fill); border: 0; border-radius: 10px; padding: 8px 12px; min-width: 0; min-height: 42px; width: 100%; }
+.toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 4px 14px; position: relative; cursor: pointer; font-size: 15px; }
+.toggle input { appearance: none; -webkit-appearance: none; width: 46px; height: 28px; border-radius: 14px; background: var(--fill); position: relative; cursor: pointer; flex: none; transition: background .2s; margin: 0; }
+.toggle input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.2); transition: transform .2s; }
 .toggle input:checked { background: var(--save); }
-.toggle input:checked::after { transform: translateX(20px); }
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-.stat { padding: 14px 16px; display: grid; gap: 2px; }
-.stat + .stat { border-left: .5px solid var(--hair); }
-.stat b { font: 700 24px/1.15 var(--font-display); font-variant-numeric: tabular-nums; }
-.stat span { font-size: 13px; color: var(--ink-2); }
+.toggle input:checked::after { transform: translateX(18px); }
+/* Ordering, stars, reviews */
+.order-panel { padding: 10px 14px 12px; display: grid; gap: 10px; }
+.lbl { font-size: 12px; color: var(--ink-2); }
+.pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.pick button { background: transparent; border: 1px solid var(--hair); color: var(--ink); }
+.pick button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.stars { display: inline-flex; gap: 0; vertical-align: middle; }
+.stars button { background: transparent; padding: 0; min-height: 34px; min-width: 30px; font-size: 22px; line-height: 1; color: var(--hair); border-radius: 6px; }
+.stars button[aria-checked="true"] { color: var(--star); }
+.stars.small button { font-size: 16px; min-width: 24px; min-height: 28px; }
+.rated { color: var(--star); font-variant-numeric: tabular-nums; }
+.counter { font-size: 11px; color: var(--ink-2); text-align: right; }
+/* Discover */
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); }
+.tile { padding: 12px 14px; display: grid; gap: 2px; min-width: 0; }
+.tile + .tile { border-left: .5px solid var(--hair); }
+.tile b { font: 700 20px/1.15 var(--font-display); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile span { font-size: 12px; color: var(--ink-2); }
+.list { list-style: none; margin: 0; padding: 4px 0; }
+.list li { display: grid; grid-template-columns: 20px 1fr auto; gap: 2px 10px; align-items: center; padding: 7px 14px; }
+.list .rank { color: var(--ink-2); font-variant-numeric: tabular-nums; font-size: 13px; text-align: right; }
+.list .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.list .ct { font-size: 12px; color: var(--ink-2); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.list .sub { grid-column: 2 / 4; font-size: 12px; color: var(--ink-2); }
+.list .track { grid-column: 2 / 4; height: 5px; }
+.list .fillbar { background: var(--tint); opacity: .7; }
+.empty-note { padding: 14px; color: var(--ink-2); font-size: 14px; margin: 0; }
+.reviews { list-style: none; margin: 0; padding: 0; }
+.reviews li { padding: 10px 14px; display: grid; gap: 3px; position: relative; }
+.reviews li + li::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; border-top: .5px solid var(--hair); }
+.reviews .top { display: flex; gap: 8px; align-items: baseline; font-size: 14px; }
+.reviews .top b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reviews .top .rated { margin-left: auto; font-size: 13px; white-space: nowrap; }
+.reviews p { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.reviews .meta { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--ink-2); }
+.reviews .meta button { min-height: 26px; font-size: 12px; padding: 0 4px; color: var(--ink-2); margin-left: auto; }
+.live { display: inline-flex; align-items: center; gap: 5px; }
+.live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--save); }
+/* History */
 .hist { list-style: none; margin: 0; padding: 0; }
-.hist li { display: flex; gap: 12px; align-items: center; padding: 10px 16px; position: relative; font-size: 15px; }
-.hist li + li::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: .5px solid var(--hair); }
-.hist .what { flex: 1; min-width: 0; }
+.hist li { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 8px; align-items: center; padding: 8px 6px 8px 14px; position: relative; font-size: 14px; }
+.hist li + li::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; border-top: .5px solid var(--hair); }
+.hist .what { min-width: 0; }
 .hist .what div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hist .what small { color: var(--ink-2); font-size: 13px; }
-.hist .amt { color: var(--save); }
-.empty-note { padding: 16px; color: var(--ink-2); font-size: 15px; margin: 0; }
-/* Sign-in view */
-.auth { max-width: 400px; margin: 8vh auto 0; display: grid; gap: 20px; }
-.auth .group { padding: 16px; display: grid; gap: 12px; }
-.auth .or { text-align: center; font-size: 13px; color: var(--ink-2); }
-.auth .msg { font-size: 15px; margin: 0; }
-.auth .msg.ok { color: var(--save); }
-.auth .msg.err { color: var(--danger); }
-.who { display: flex; align-items: center; gap: 12px; padding: 16px; }
-.who .avatar { width: 48px; height: 48px; font-size: 20px; }
+.hist .what small { color: var(--ink-2); font-size: 12px; }
+.hist .amt { color: var(--save); min-width: 0; }
+.hist .extra { grid-column: 1 / 4; display: grid; gap: 6px; }
+.hist .myrev { font-size: 13px; color: var(--ink-2); }
+.hist .myrev.flag { color: var(--warn); }
+/* Sign-in / profile */
+.auth { max-width: 400px; margin: 6vh auto 0; display: grid; gap: 16px; }
+.auth .group { padding: 14px; display: grid; gap: 10px; }
+.auth .or { text-align: center; font-size: 12px; color: var(--ink-2); }
+.msg { font-size: 14px; margin: 0; }
+.msg.ok { color: var(--save); }
+.msg.err { color: var(--danger); }
+.who { display: flex; align-items: center; gap: 12px; padding: 14px; }
+.who .avatar { width: 44px; height: 44px; font-size: 18px; }
 .who div { min-width: 0; }
 .who b { display: block; }
-.who div span { color: var(--ink-2); font-size: 15px; overflow-wrap: anywhere; }
-.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--surface); font-size: 15px; padding: 10px 16px; border-radius: 999px; z-index: 20; max-width: calc(100% - 32px); }
-/* Ordering + ratings */
-.order-panel { padding: 4px 16px 16px; display: grid; gap: 12px; }
-.order-panel .lbl { font-size: 13px; color: var(--ink-2); }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-.seg button { background: transparent; border: 1px solid var(--hair); color: var(--ink); }
-.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
-.stars { display: inline-flex; gap: 2px; }
-.stars button { background: transparent; padding: 0; min-height: 36px; min-width: 32px; font-size: 24px; line-height: 1; color: var(--hair); border-radius: 8px; }
-.stars button[aria-checked="true"] { color: #F5A623; }
-.stars.small button { font-size: 18px; min-width: 26px; min-height: 32px; }
-.rated { color: #B87300; font-size: 13px; font-variant-numeric: tabular-nums; }
-/* Popular */
-.segctl { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--fill); border-radius: 9px; padding: 2px; margin: 12px 16px 4px; }
-.segctl button { background: transparent; color: var(--ink); min-height: 32px; border-radius: 7px; font-size: 14px; }
-.segctl button[aria-pressed="true"] { background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.15); font-weight: 600; }
-.pop { list-style: none; margin: 0; padding: 4px 0 8px; }
-.pop li { display: grid; grid-template-columns: 24px 1fr auto; gap: 4px 12px; align-items: center; padding: 8px 16px; }
-.pop .rank { color: var(--ink-2); font-variant-numeric: tabular-nums; font-size: 15px; text-align: right; }
-.pop .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pop .ct { font-size: 13px; color: var(--ink-2); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.pop .track { grid-column: 2 / 4; height: 6px; }
-.pop .fillbar { background: var(--tint); opacity: .7; }
-.apps-share { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0 16px 14px; font-size: 13px; color: var(--ink-2); }
-.live { display: inline-flex; align-items: center; gap: 6px; }
-.live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--save); }
-@media (prefers-reduced-motion: reduce) { .fillbar, .toggle input, .toggle input::after { transition: none; } }
-@media (max-width: 420px) { .bar { grid-template-columns: 76px 1fr auto; } h1 { font-size: 30px; } .stat + .stat { border-left: 0; } }
+.who div span { color: var(--ink-2); font-size: 14px; overflow-wrap: anywhere; }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--surface); font-size: 14px; padding: 9px 14px; border-radius: 999px; z-index: 20; max-width: calc(100% - 32px); }
+@media (prefers-reduced-motion: reduce) { .fillbar, .toggle input, .toggle input::after, .chev { transition: none; } }
+@media (max-width: 400px) { .bar-row { grid-template-columns: 70px 1fr auto; } .tile b { font-size: 17px; } .two { grid-template-columns: 1fr; } .two .row + .row::before { left: 14px; top: 0; bottom: auto; right: 0; border-left: 0; border-top: .5px solid var(--hair); } }
 </style>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
 <body>
+<div class="wrap">
+  <div class="bar" id="topbar"></div>
 
-<nav class="topbar" id="topbar"></nav>
-
-<!-- Sign-in -->
-<div class="auth" id="view-login" hidden>
-  <header>
-    <h1>Sign in</h1>
-    <p class="lede">Sign in to keep your profile and price history on every device.</p>
-  </header>
-  <div class="group" id="loginBox">
-    <form id="emailForm" style="display:grid;gap:12px">
-      <label for="loginEmail" class="tag">Email</label>
-      <input class="field" id="loginEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required>
-      <button type="submit" class="primary wide" id="emailBtn">Email me a sign-in link</button>
-    </form>
-    <div id="googleWrap" hidden style="display:grid;gap:12px">
-      <div class="or">or</div>
-      <button type="button" class="wide" id="googleBtn">Continue with Google</button>
-    </div>
-    <p class="msg" id="loginMsg" role="status"></p>
-  </div>
-  <p class="foot" id="notConfigured" hidden>Accounts aren’t set up on this copy of the site yet. You can still use it as a guest; history stays in this browser.</p>
-  <button type="button" class="quiet" id="guestBtn">Continue without an account</button>
-</div>
-
-<!-- Profile -->
-<div class="view" id="view-profile" hidden>
-  <header><h1>Profile</h1></header>
-  <div class="group who" id="whoBox"></div>
-  <section aria-labelledby="pf-cap">
-    <p class="cap" id="pf-cap">Defaults</p>
-    <form class="group" id="profileForm">
-      <div class="row"><label for="pfName">Name</label><input id="pfName" autocomplete="name" maxlength="60" placeholder="Your name"></div>
-      <div class="row"><label for="pfCity">Home city</label><select id="pfCity"></select></div>
-      <div class="row" id="pfOtherRow" hidden><label for="pfOther">City name</label><input id="pfOther" maxlength="60" placeholder="e.g. Siliguri"></div>
-      <div class="row"><label for="pfArea">Area or PIN</label><input id="pfArea" maxlength="80" placeholder="e.g. HSR Layout, 560102"></div>
-      <label class="toggle sep" for="pfSwiggy"><span>I have Swiggy One</span><input type="checkbox" id="pfSwiggy"></label>
-      <label class="toggle" for="pfZomato"><span>I have Zomato Gold</span><input type="checkbox" id="pfZomato"></label>
-      <div class="actions sep" style="padding-top:12px"><span class="tag" id="pfStatus"></span><button type="submit" class="primary">Save profile</button></div>
-    </form>
-    <p class="foot">The comparison page starts from these each time you open it.</p>
-  </section>
-  <section aria-labelledby="acct-cap">
-    <p class="cap" id="acct-cap">Account</p>
-    <div class="group">
-      <div class="row"><span style="flex:1">Saved comparisons</span><span class="tag" id="pfCount">0</span></div>
-      <div class="row"><button type="button" class="quiet danger" id="clearHistBtn" style="padding:0">Delete all my history</button></div>
-      <div class="row" id="clearConfirm" hidden><span style="flex:1;font-size:15px">Delete every saved comparison? This can’t be undone.</span>
-        <button type="button" id="clearNo">Cancel</button><button type="button" class="primary" id="clearYes">Delete</button></div>
-      <div class="row"><button type="button" class="quiet" id="signOutBtn" style="padding:0">Sign out</button></div>
-    </div>
-  </section>
-</div>
-
-<!-- Comparison -->
-<main id="view-app" hidden>
-  <header>
-    <h1>Nom Nom</h1>
-    <p class="lede" id="greeting">Compare the same order across every delivery app in your city with fees and offers included, and learn over time which app is usually cheapest where you live.</p>
-  </header>
-
-  <section aria-labelledby="where-cap">
-    <p class="cap" id="where-cap">Your order</p>
-    <div class="group">
-      <div class="row"><label for="city">City</label><select id="city"></select></div>
-      <div class="row" id="otherRow" hidden><label for="otherCity">City name</label><input id="otherCity" placeholder="e.g. Siliguri" autocomplete="address-level2"></div>
-      <div class="row"><label for="area">Area or PIN</label><input id="area" placeholder="e.g. HSR Layout, 560102" autocomplete="postal-code"></div>
-      <div class="row"><label for="dish">Dish</label><input id="dish" placeholder="e.g. Chicken biryani" enterkeyhint="search"></div>
-      <div class="row"><label for="rest">Restaurant</label><input id="rest" placeholder="Optional, e.g. Meghana Foods"></div>
-    </div>
-    <p class="foot">Compare the same restaurant where you can. Each app prices by exact address, so set the same location in every app.</p>
-  </section>
-
-  <section aria-labelledby="res-cap" aria-live="polite">
-    <p class="cap" id="res-cap">Cheapest right now</p>
-    <div class="group">
-      <div class="winner" id="winner"></div>
-      <div class="strip" id="strip"></div>
-      <div class="actions">
-        <span class="tag" id="saveStatus"></span>
-        <span style="display:flex;gap:8px;flex-wrap:wrap">
-          <a class="btn" id="directLink" target="_blank" rel="noopener" hidden>Check restaurant’s own site ↗</a>
-          <button type="button" id="saveBtn">Save comparison</button>
-          <button type="button" class="primary" id="orderBtn">I ordered this</button>
-        </span>
-      </div>
-      <div class="order-panel sep" id="orderPanel" hidden>
-        <div style="display:grid;gap:6px"><span class="lbl">Ordered from</span><div class="seg" id="orderApps" role="group" aria-label="Ordered from"></div></div>
-        <div style="display:grid;gap:2px"><span class="lbl" id="rateLbl">How was it? You can rate it later too.</span>
-          <div class="stars" id="orderStars" role="radiogroup" aria-labelledby="rateLbl"></div></div>
-        <div class="filler-btns" style="justify-content:flex-end"><button type="button" class="quiet" id="orderCancel">Cancel</button><button type="button" class="primary" id="orderSave">Save order</button></div>
-      </div>
-    </div>
-  </section>
-
-  <section aria-labelledby="pop-cap">
-    <p class="cap" id="pop-cap">Popular in the last 30 days</p>
-    <div class="group" id="popular">
-      <div class="segctl" role="group" aria-label="Show popular">
-        <button type="button" data-pop="dishes" aria-pressed="true">Dishes</button>
-        <button type="button" data-pop="restaurants" aria-pressed="false">Restaurants</button>
-      </div>
-      <div class="segctl" role="group" aria-label="Where" style="margin-top:4px">
-        <button type="button" data-scope="city" aria-pressed="true" id="scopeCity">Bengaluru</button>
-        <button type="button" data-scope="all" aria-pressed="false">All cities</button>
-      </div>
-      <ul class="pop" id="popList"></ul>
-      <div class="apps-share" id="appsShare"></div>
-    </div>
-    <p class="foot" id="popFoot"></p>
-  </section>
-
-  <div class="banner" id="exampleBanner" hidden>
-    <span>These are example prices. Replace them with what each app shows you.</span>
-    <button type="button" id="clearEx">Clear prices</button>
-  </div>
-
-  <section aria-labelledby="bill-cap">
-    <p class="cap" id="bill-cap">What each app charges</p>
-    <div id="bills" style="display:grid;gap:12px"></div>
-    <p class="foot">Fastest: add the dish to your cart in each app, screenshot the bill and use “Fill from screenshot”. Or paste the bill text.</p>
-  </section>
-
-  <section aria-labelledby="apps-cap">
-    <p class="cap" id="apps-cap">Apps and memberships</p>
-    <div class="group">
-      <div class="chips" id="chips" role="group" aria-label="Apps to compare"></div>
-      <label class="toggle sep" for="perkSwiggy"><span>I have Swiggy One</span><input type="checkbox" id="perkSwiggy"></label>
-      <label class="toggle" for="perkZomato"><span>I have Zomato Gold</span><input type="checkbox" id="perkZomato"></label>
-      <form class="add sep" id="addForm">
-        <input class="field" id="newApp" placeholder="Add an app, e.g. EatSure" aria-label="App name" maxlength="30">
-        <button type="submit" class="primary">Add</button>
+  <!-- Sign-in -->
+  <div class="auth" id="view-login" hidden>
+    <header><h1>Sign in</h1><p class="tag" style="font-size:14px;margin:4px 0 0">Keep your profile, history and reviews on every device.</p></header>
+    <div class="group" id="loginBox">
+      <form id="emailForm" style="display:grid;gap:10px">
+        <label for="loginEmail" class="tag">Email</label>
+        <input class="field" id="loginEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required>
+        <button type="submit" class="primary wide" id="emailBtn">Email me a sign-in link</button>
       </form>
+      <div id="googleWrap" hidden style="display:grid;gap:10px"><div class="or">or</div><button type="button" class="wide" id="googleBtn">Continue with Google</button></div>
+      <p class="msg" id="loginMsg" role="status"></p>
     </div>
-    <p class="foot">Memberships make delivery free on most orders, so their delivery fee is left out of the total. Ownly and Swish are app-only.</p>
-  </section>
+    <p class="foot" id="notConfigured" hidden>Accounts aren’t set up on this copy of the site yet. You can still use it as a guest; history stays in this browser.</p>
+  </div>
 
-  <section aria-labelledby="hist-cap">
-    <p class="cap" id="hist-cap">Your history</p>
-    <div class="group" id="insights"></div>
-    <p class="foot" id="histFoot"></p>
-  </section>
-</main>
+  <!-- Profile -->
+  <div id="view-profile" hidden style="display:grid;gap:14px">
+    <h1>Profile</h1>
+    <div class="group who" id="whoBox"></div>
+    <section aria-labelledby="pf-cap">
+      <p class="cap" id="pf-cap">Defaults</p>
+      <form class="group" id="profileForm">
+        <div class="row"><label for="pfName">Name</label><input id="pfName" autocomplete="name" maxlength="60" placeholder="Your name"></div>
+        <div class="row"><label for="pfCity">Home city</label><select id="pfCity"></select></div>
+        <div class="row" id="pfOtherRow" hidden><label for="pfOther">City name</label><input id="pfOther" maxlength="60" placeholder="e.g. Siliguri"></div>
+        <div class="row"><label for="pfArea">Area or PIN</label><input id="pfArea" maxlength="80" placeholder="e.g. 560102"></div>
+        <label class="toggle sep" for="pfSwiggy"><span>I have Swiggy One</span><input type="checkbox" id="pfSwiggy"></label>
+        <label class="toggle" for="pfZomato"><span>I have Zomato Gold</span><input type="checkbox" id="pfZomato"></label>
+        <div class="actions sep" style="padding-top:10px"><span class="tag" id="pfStatus"></span><button type="submit" class="primary">Save profile</button></div>
+      </form>
+      <p class="foot">Your area is used only to group anonymous “near you” stats. A PIN code works best.</p>
+    </section>
+    <section aria-labelledby="acct-cap">
+      <p class="cap" id="acct-cap">Account</p>
+      <div class="group">
+        <div class="row"><span style="flex:1">Saved comparisons</span><span class="tag" id="pfCount">0</span></div>
+        <div class="row"><button type="button" class="quiet danger" id="clearHistBtn" style="padding:0">Delete all my history and reviews</button></div>
+        <div class="row" id="clearConfirm" hidden><span style="flex:1;font-size:14px">Delete everything you’ve saved? This can’t be undone.</span>
+          <button type="button" id="clearNo">Cancel</button><button type="button" class="primary" id="clearYes">Delete</button></div>
+        <div class="row"><button type="button" class="quiet" id="signOutBtn" style="padding:0">Sign out</button></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Main app -->
+  <div id="view-app" hidden style="display:grid;gap:14px">
+    <div class="tabs" role="tablist" aria-label="Sections">
+      <button type="button" role="tab" id="tab-compare" aria-controls="pane-compare" data-tab="compare">Compare</button>
+      <button type="button" role="tab" id="tab-discover" aria-controls="pane-discover" data-tab="discover">Discover</button>
+      <button type="button" role="tab" id="tab-history" aria-controls="pane-history" data-tab="history">History</button>
+    </div>
+
+    <!-- Compare -->
+    <div id="pane-compare" role="tabpanel" aria-labelledby="tab-compare" style="display:grid;gap:14px">
+      <div class="group">
+        <div class="two">
+          <div class="row"><label for="city" class="tag" style="font-size:14px">City</label><select id="city"></select></div>
+          <div class="row"><label for="area" class="tag" style="font-size:14px">Area</label><input id="area" placeholder="PIN or locality" autocomplete="postal-code"></div>
+        </div>
+        <div class="row" id="otherRow" hidden><label for="otherCity">City name</label><input id="otherCity" placeholder="e.g. Siliguri" autocomplete="address-level2"></div>
+        <div class="row sep"><label for="dish">Dish</label><input id="dish" placeholder="e.g. Chicken biryani" enterkeyhint="search"></div>
+        <div class="row"><label for="rest">Restaurant</label><input id="rest" placeholder="Optional"></div>
+      </div>
+
+      <section aria-live="polite" aria-label="Cheapest right now">
+        <div class="group">
+          <div class="winner" id="winner"></div>
+          <div class="strip" id="strip"></div>
+          <div class="actions">
+            <span class="tag" id="saveStatus"></span>
+            <a class="btn" id="directLink" target="_blank" rel="noopener" hidden>Own site ↗</a>
+            <button type="button" id="saveBtn">Save</button>
+            <button type="button" class="primary" id="orderBtn">I ordered this</button>
+          </div>
+          <div class="order-panel sep" id="orderPanel" hidden>
+            <div style="display:grid;gap:5px"><span class="lbl">Ordered from</span><div class="pick" id="orderApps" role="group" aria-label="Ordered from"></div></div>
+            <div style="display:grid;gap:2px"><span class="lbl" id="rateLbl">How was it? You can rate it later too.</span><span id="orderStars"></span></div>
+            <div style="display:grid;gap:4px">
+              <label class="lbl" for="orderReview">Review (optional, public and anonymous)</label>
+              <textarea id="orderReview" maxlength="280" placeholder="What was good or bad about the food?"></textarea>
+              <span class="counter" id="orderCount">0 / 280</span>
+            </div>
+            <div class="btns" style="justify-content:flex-end"><button type="button" class="quiet" id="orderCancel">Cancel</button><button type="button" class="primary" id="orderSave">Save order</button></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="banner" id="exampleBanner" hidden><span>Example prices. Replace them with what each app shows.</span><button type="button" id="clearEx">Clear</button></div>
+
+      <section aria-labelledby="bill-cap">
+        <p class="cap" id="bill-cap"><span>Each app’s bill</span><span>Tap to fill</span></p>
+        <div class="group" id="bills"></div>
+        <p class="foot">Screenshot the bill in each app and use “From screenshot”. Cropping to the bill lines reads best.</p>
+      </section>
+
+      <div class="group">
+        <details class="more" id="appsMore">
+          <summary>Apps and memberships <span class="tag" id="appsSummary"></span><span class="chev" aria-hidden="true">›</span></summary>
+          <div class="chips sep" id="chips" role="group" aria-label="Apps to compare"></div>
+          <label class="toggle sep" for="perkSwiggy"><span>I have Swiggy One</span><input type="checkbox" id="perkSwiggy"></label>
+          <label class="toggle" for="perkZomato"><span>I have Zomato Gold</span><input type="checkbox" id="perkZomato"></label>
+          <form class="add sep" id="addForm">
+            <input class="field" id="newApp" placeholder="Add an app, e.g. EatSure" aria-label="App name" maxlength="30">
+            <button type="submit" class="primary">Add</button>
+          </form>
+        </details>
+      </div>
+    </div>
+
+    <!-- Discover -->
+    <div id="pane-discover" role="tabpanel" aria-labelledby="tab-discover" hidden style="display:grid;gap:14px">
+      <div class="seg" role="group" aria-label="Where">
+        <button type="button" data-scope="area" id="scopeArea">Near me</button>
+        <button type="button" data-scope="city" id="scopeCity">City</button>
+        <button type="button" data-scope="all">Everywhere</button>
+      </div>
+      <p class="foot" id="scopeNote" hidden></p>
+      <div class="group tiles" id="tiles"></div>
+      <section aria-labelledby="eat-cap">
+        <p class="cap" id="eat-cap"><span id="eatTitle">People near you are eating</span></p>
+        <div class="group"><ul class="list" id="dishList"></ul></div>
+      </section>
+      <section aria-labelledby="rest-cap">
+        <p class="cap" id="rest-cap"><span>Top restaurants</span></p>
+        <div class="group"><ul class="list" id="restList"></ul></div>
+      </section>
+      <section aria-labelledby="rev-cap">
+        <p class="cap" id="rev-cap"><span>Latest reviews</span></p>
+        <div class="group"><ul class="reviews" id="reviewList"></ul></div>
+        <p class="foot">Reviews are anonymous. Abuse, slurs, threats and personal details are hidden automatically, and two reports hide a review.</p>
+      </section>
+      <p class="foot" id="popFoot"></p>
+    </div>
+
+    <!-- History -->
+    <div id="pane-history" role="tabpanel" aria-labelledby="tab-history" hidden style="display:grid;gap:14px">
+      <div class="group" id="insights"></div>
+      <p class="foot" id="histFoot"></p>
+    </div>
+  </div>
+</div>
 
 <div class="toast" id="toast" role="status" hidden></div>
 
@@ -324,7 +359,7 @@ textarea { width: 100%; min-height: 96px; font: 15px/1.4 var(--font); color: var
     { id: "hyderabad", name: "Hyderabad", zomato: "hyderabad", apps: ["swiggy","zomato","magicpin","zepto"] },
     { id: "chennai",   name: "Chennai",   zomato: "chennai",   apps: ["swiggy","zomato","magicpin","zepto"] },
     { id: "pune",      name: "Pune",      zomato: "pune",      apps: ["swiggy","zomato","magicpin","zepto"] },
-    { id: "other",     name: "Other city…", zomato: null,      apps: ["swiggy","zomato","magicpin"] },
+    { id: "other",     name: "Other…",    zomato: null,        apps: ["swiggy","zomato","magicpin"] },
   ];
   const FIELDS = [["item","Item total","₹0"],["delivery","Delivery fee","₹0"],["fees","Platform, packing, GST","₹0"],["off","Discount","− ₹0"],["eta","ETA (min)","—"]];
   const EXAMPLE = {
@@ -332,7 +367,8 @@ textarea { width: 100%; min-height: 96px; font: 15px/1.4 var(--font); color: var
     zomato:   { item: 359, delivery: 30, fees: 34, off: 100, eta: 38 },
     magicpin: { item: 329, delivery: 45, fees: 22, off: 50, eta: 45 },
   };
-  const KEY = "cheapest-plate-v1", HKEY = "cheapest-plate-history", GUEST = "cheapest-plate-guest";
+  const STAR_WORDS = ["", "Bad", "Not great", "Okay", "Good", "Loved it"];
+  const KEY = "cheapest-plate-v1", HKEY = "cheapest-plate-history", TKEY = "nomnom-tab";
   const $ = (id) => document.getElementById(id);
   const money = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[ch]));
@@ -340,6 +376,12 @@ textarea { width: 100%; min-height: 96px; font: 15px/1.4 var(--font); color: var
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   const lsDel = (k) => { try { localStorage.removeItem(k); } catch {} };
   function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2600); }
+  function ago(ts) {
+    const m = Math.round((Date.now() - ts) / 60000);
+    if (m < 1) return "just now"; if (m < 60) return m + " min ago";
+    const h = Math.round(m / 60); if (h < 24) return h + " h ago";
+    return new Date(ts).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  }
 
   // ---------- State ----------
   let state = Object.assign({
@@ -349,6 +391,8 @@ textarea { width: 100%; min-height: 96px; font: 15px/1.4 var(--font); color: var
   state.perks ||= {};
   let history = lsGet(HKEY) || [];
   let user = null, profile = null, sb = null;
+  let tab = ["compare","discover","history"].includes(lsGet(TKEY)) ? lsGet(TKEY) : "compare";
+  let openBill = null;
 
   const cfg = window.CHEAPEST_PLATE_CONFIG || {};
   const configured = !!(cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase);
@@ -357,6 +401,9 @@ textarea { width: 100%; min-height: 96px; font: 15px/1.4 var(--font); color: var
   const save = () => lsSet(KEY, state);
   const city = () => CITIES.find(c => c.id === state.city) || CITIES[0];
   const cityName = () => state.city === "other" ? (state.otherCity.trim() || "your city") : city().name;
+  // A 6-digit PIN if given, else the first part of the locality, lowercased. Used only to group anonymous stats.
+  const areaKey = () => { const a = state.area || ""; const pin = a.match(/\b\d{6}\b/); if (pin) return pin[0]; const loc = a.split(",")[0].trim().toLowerCase(); return loc ? loc.slice(0, 40) : null; };
+  const areaLabel = () => { const k = areaKey(); return !k ? null : /^\d{6}$/.test(k) ? "PIN " + k : k.replace(/\b\w/g, c => c.toUpperCase()); };
   const appList = () => [...city().apps.map(id => ({ id, ...APPS[id] })), ...state.custom.map(n => ({ id: "c:" + n, name: n, custom: true }))];
   const isOn = (id) => state.enabled[state.city + ":" + id] !== false;
   const hasPerk = (a) => !!(a.perk && state.perks[a.perk]);
@@ -370,49 +417,54 @@ textarea { width: 100%; min-height: 96px; font: 15px/1.4 var(--font); color: var
   }
 
   // ---------- History storage (Supabase when signed in, else this browser) ----------
+  const COLS = "id,created_at,city,dish,restaurant,winner,total,saved,ordered_from,price,rating,review,review_status";
+  const fromRow = (r) => ({ id: r.id, at: Date.parse(r.created_at), city: r.city, dish: r.dish, rest: r.restaurant, winner: r.winner, total: r.total, saved: r.saved,
+    ordered: r.ordered_from, price: r.price, rating: r.rating, review: r.review, reviewStatus: r.review_status });
   const store = {
     cloud: () => !!(sb && user),
     async load() {
       if (!this.cloud()) { history = lsGet(HKEY) || []; return; }
-      const { data, error } = await sb.from("comparisons").select("id,created_at,city,dish,restaurant,winner,total,saved,ordered_from,price,rating").order("created_at", { ascending: false }).limit(500);
+      const { data, error } = await sb.from("comparisons").select(COLS).order("created_at", { ascending: false }).limit(500);
       if (error) { toast("Couldn’t load your history. Check your connection."); return; }
-      history = data.map(r => ({ id: r.id, at: Date.parse(r.created_at), city: r.city, dish: r.dish, rest: r.restaurant, winner: r.winner, total: r.total, saved: r.saved, ordered: r.ordered_from, price: r.price, rating: r.rating }));
+      history = data.map(fromRow);
     },
     async add(rec) {
-      if (!this.cloud()) { rec.id = String(rec.at); history.unshift(rec); lsSet(HKEY, history); return; }
-      const { error } = await sb.from("comparisons").insert({ city: rec.city, dish: rec.dish, restaurant: rec.rest, winner: rec.winner, total: rec.total, saved: rec.saved, totals: rec.totals,
-        ordered_from: rec.ordered || null, price: rec.price ?? null, rating: rec.rating || null, rated_at: rec.rating ? new Date().toISOString() : null });
+      if (!this.cloud()) { rec.id = String(rec.at); history.unshift(rec); lsSet(HKEY, history); return rec; }
+      const { data, error } = await sb.from("comparisons").insert({ city: rec.city, area_key: rec.areaKey, dish: rec.dish, restaurant: rec.rest, winner: rec.winner,
+        total: rec.total, saved: rec.saved, totals: rec.totals, ordered_from: rec.ordered || null, price: rec.price ?? null,
+        rating: rec.rating || null, rated_at: rec.rating ? new Date().toISOString() : null, review: rec.review || null }).select(COLS).single();
       if (error) throw error;
-      await this.load();
+      const saved = fromRow(data); history.unshift(saved); return saved;
     },
-    async rate(id, rating) {
+    async update(id, patch) {
       const h = history.find(x => x.id === id); if (!h) return;
       if (this.cloud()) {
-        const { error } = await sb.from("comparisons").update({ rating, rated_at: new Date().toISOString() }).eq("id", id);
+        const row = {};
+        if ("rating" in patch) { row.rating = patch.rating; row.rated_at = new Date().toISOString(); }
+        if ("review" in patch) row.review = patch.review || null;
+        const { data, error } = await sb.from("comparisons").update(row).eq("id", id).select(COLS).single();
         if (error) throw error;
-      }
-      h.rating = rating;
-      if (!this.cloud()) lsSet(HKEY, history);
+        Object.assign(h, fromRow(data));
+      } else { Object.assign(h, patch); lsSet(HKEY, history); }
+      return h;
     },
     async remove(id) {
-      if (!this.cloud()) { history = history.filter(h => h.id !== id); lsSet(HKEY, history); return; }
-      const { error } = await sb.from("comparisons").delete().eq("id", id);
-      if (error) throw error;
+      if (this.cloud()) { const { error } = await sb.from("comparisons").delete().eq("id", id); if (error) throw error; }
       history = history.filter(h => h.id !== id);
+      if (!this.cloud()) lsSet(HKEY, history);
     },
     async clear() {
-      if (!this.cloud()) { history = []; lsSet(HKEY, history); return; }
-      const { error } = await sb.from("comparisons").delete().eq("user_id", user.id);
-      if (error) throw error;
+      if (this.cloud()) { const { error } = await sb.from("comparisons").delete().eq("user_id", user.id); if (error) throw error; }
       history = [];
+      if (!this.cloud()) lsSet(HKEY, history);
     },
-    async importGuest() {   // move this browser's guest history into the account, once
+    async importGuest() {
       const local = lsGet(HKEY) || [];
       if (!this.cloud() || !local.length) return;
-      const rows = local.map(h => ({ created_at: new Date(h.at).toISOString(), city: h.city, dish: h.dish, restaurant: h.rest, winner: h.winner, total: h.total, saved: h.saved, totals: h.totals || {},
-        ordered_from: h.ordered || null, price: h.price ?? null, rating: h.rating || null }));
+      const rows = local.map(h => ({ created_at: new Date(h.at).toISOString(), city: h.city, area_key: h.areaKey || null, dish: h.dish, restaurant: h.rest, winner: h.winner,
+        total: h.total, saved: h.saved, totals: h.totals || {}, ordered_from: h.ordered || null, price: h.price ?? null, rating: h.rating || null, review: h.review || null }));
       const { error } = await sb.from("comparisons").insert(rows);
-      if (!error) { lsDel(HKEY); toast(`Moved ${rows.length} saved comparison${rows.length > 1 ? "s" : ""} into your account.`); }
+      if (!error) { lsDel(HKEY); toast(`Moved ${rows.length} saved item${rows.length > 1 ? "s" : ""} into your account.`); }
     }
   };
 
@@ -429,7 +481,7 @@ textarea { width: 100%; min-height: 96px; font: 15px/1.4 var(--font); color: var
       save();
     }
   }
-  function displayName() { return (profile && profile.name) || (user && (user.user_metadata?.full_name || user.email?.split("@")[0])) || ""; }
+  const displayName = () => (profile && profile.name) || (user && (user.user_metadata?.full_name || user.email?.split("@")[0])) || "";
 
   // ---------- Views ----------
   function route() {
@@ -444,29 +496,28 @@ textarea { width: 100%; min-height: 96px; font: 15px/1.4 var(--font); color: var
     if (view === "app") renderAll();
     if (view === "profile") renderProfile();
     if (view === "login") renderLogin();
-    window.scrollTo(0, 0);
   }
-  function go(v) { if (location.hash === "#" + v) route(); else location.hash = v; }
-
   function renderTopbar(view) {
     const initial = esc((displayName() || "?").charAt(0).toUpperCase());
-    let html = "";
-    if (view !== "app") html += `<a class="btn quiet back" href="#">‹ Compare</a>`;
-    if (view === "app") html += user
-      ? `<a class="btn quiet" href="#profile" aria-label="Your profile"><span class="avatar">${initial}</span></a>`
+    let html = view === "app" ? `<span class="brand">Nom<span> Nom</span></span>` : `<a class="btn quiet" href="#" style="margin-right:auto;padding:0">‹ Nom Nom</a>`;
+    if (view === "app") html += user ? `<a class="btn quiet" href="#profile" aria-label="Your profile"><span class="avatar">${initial}</span></a>`
       : configured ? `<a class="btn" href="#login">Sign in</a>` : "";
     $("topbar").innerHTML = html;
   }
+  function setTab(t) {
+    tab = t; lsSet(TKEY, t);
+    ["compare","discover","history"].forEach(k => { $("pane-" + k).hidden = k !== t; $("tab-" + k).setAttribute("aria-selected", k === t); $("tab-" + k).tabIndex = k === t ? 0 : -1; });
+    if (t === "discover") { renderDiscover(); loadDiscover(); }
+    if (t === "history") renderHistory();
+  }
   function renderLogin() {
-    $("loginBox").hidden = !configured;
-    $("notConfigured").hidden = configured;
+    $("loginBox").hidden = !configured; $("notConfigured").hidden = configured;
     $("googleWrap").hidden = !(configured && cfg.google);
     $("loginMsg").textContent = ""; $("loginMsg").className = "msg";
   }
   function renderProfile() {
     const name = displayName();
-    $("whoBox").innerHTML = `<span class="avatar">${esc((name || "?").charAt(0).toUpperCase())}</span>
-      <div><b>${esc(name || "Your account")}</b><span>${esc(user?.email || "")}</span></div>`;
+    $("whoBox").innerHTML = `<span class="avatar">${esc((name || "?").charAt(0).toUpperCase())}</span><div><b>${esc(name || "Your account")}</b><span>${esc(user?.email || "")}</span></div>`;
     $("pfCity").innerHTML = CITIES.map(c => `<option value="${c.id}">${c.name.replace("…", "")}</option>`).join("");
     $("pfName").value = profile?.name || "";
     $("pfCity").value = profile?.home_city || state.city;
@@ -479,17 +530,18 @@ textarea { width: 100%; min-height: 96px; font: 15px/1.4 var(--font); color: var
     $("pfStatus").textContent = ""; $("clearConfirm").hidden = true;
   }
 
-  // ---------- Comparison rendering ----------
+  // ---------- Compare ----------
   $("city").innerHTML = CITIES.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
   function syncInputs() {
-    ["city","otherCity","area","dish","rest"].forEach(k => $(k).value = state[k]);
+    ["city","otherCity","area","dish","rest"].forEach(k => { if (document.activeElement !== $(k)) $(k).value = state[k]; });
     ["perkSwiggy","perkZomato"].forEach(k => $(k).checked = !!state.perks[k]);
-    const n = displayName();
-    $("greeting").textContent = n ? `Hi ${n}. Compare one order across every delivery app in ${cityName()}, with fees and offers counted.`
-      : "Compare the same order across every delivery app in your city with fees and offers included, and learn over time which app is usually cheapest where you live.";
+    $("otherRow").hidden = state.city !== "other";
   }
   function renderChips() {
-    $("chips").innerHTML = appList().map(a => `<button type="button" class="chip" data-id="${esc(a.id)}" aria-pressed="${isOn(a.id)}">${esc(a.name)}</button>`).join("");
+    const apps = appList();
+    $("chips").innerHTML = apps.map(a => `<button type="button" class="chip" data-id="${esc(a.id)}" aria-pressed="${isOn(a.id)}">${esc(a.name)}</button>`).join("");
+    const on = apps.filter(a => isOn(a.id)).length, perks = ["perkSwiggy","perkZomato"].filter(k => state.perks[k]).length;
+    $("appsSummary").textContent = `${on} apps${perks ? ` · ${perks} membership${perks > 1 ? "s" : ""}` : ""}`;
   }
   function searchLink(a) {
     if (a.appOnly || a.custom || !a.url) return `<span class="tag">App only</span>`;
@@ -497,65 +549,78 @@ textarea { width: 100%; min-height: 96px; font: 15px/1.4 var(--font); color: var
     return `<a class="btn quiet" href="${esc(a.url(state.rest.trim() || q, city(), state.dish.trim()))}" target="_blank" rel="noopener">Search ↗</a>`;
   }
   function renderBills() {
-    $("bills").innerHTML = appList().filter(a => isOn(a.id)).map(a => {
-      const p = state.prices[a.id] || {};
-      return `<div class="group bill" data-id="${esc(a.id)}">
-        <div class="bill-head"><h3>${esc(a.name)}<span class="pill" hidden>Cheapest</span></h3>${searchLink(a)}<span class="tot">—</span></div>
-        ${FIELDS.map(([k, label, ph]) => `<div class="row"><label for="${esc(a.id)}-${k}">${label}</label>
-          <input id="${esc(a.id)}-${k}" data-k="${k}" inputmode="decimal" placeholder="${ph}" value="${esc(p[k] ?? "")}"></div>`).join("")}
-        <div class="filler sep">
-          <div class="filler-btns">
-            <button type="button" data-shot>Fill from screenshot</button>
-            <button type="button" data-pastetoggle>Paste bill text</button>
-            <input type="file" accept="image/*" data-file hidden>
-            ${a.custom ? `<button type="button" class="quiet" data-remove="${esc(a.name)}" style="margin-left:auto;color:var(--ink-2)">Remove</button>` : ""}
+    const apps = appList().filter(a => isOn(a.id));
+    $("bills").innerHTML = apps.map(a => {
+      const p = state.prices[a.id] || {}, open = openBill === a.id;
+      return `<div class="acc bill" data-id="${esc(a.id)}" ${open ? "open" : ""}>
+        <button type="button" class="acc-head" aria-expanded="${open}" data-toggle><span class="nm">${esc(a.name)}</span><span class="pill" hidden>Cheapest</span><span class="tot">—</span><span class="chev" aria-hidden="true">›</span></button>
+        <div class="acc-body" ${open ? "" : "hidden"}>
+          ${FIELDS.map(([k, label, ph]) => `<div class="row sep"><label for="${esc(a.id)}-${k}">${label}</label>
+            <input id="${esc(a.id)}-${k}" data-k="${k}" inputmode="decimal" placeholder="${ph}" value="${esc(p[k] ?? "")}"></div>`).join("")}
+          <div class="filler sep">
+            <div class="btns">
+              <button type="button" data-shot>From screenshot</button>
+              <button type="button" data-pastetoggle>Paste text</button>
+              ${searchLink(a)}
+              <input type="file" accept="image/*" data-file hidden>
+              ${a.custom ? `<button type="button" class="quiet" data-remove="${esc(a.name)}" style="margin-left:auto;color:var(--ink-2)">Remove</button>` : ""}
+            </div>
+            <div data-pastebox hidden style="display:grid;gap:6px">
+              <textarea aria-label="Paste ${esc(a.name)} bill text" placeholder="Item Total ₹349&#10;Delivery Fee ₹39&#10;Platform Fee ₹10&#10;GST and Restaurant Charges ₹21&#10;Item Discount −₹60&#10;To Pay ₹359"></textarea>
+              <div class="btns"><button type="button" class="primary" data-parse>Fill from text</button></div>
+            </div>
+            <span class="status" data-status></span>
           </div>
-          <div data-pastebox hidden style="display:grid;gap:8px">
-            <textarea aria-label="Paste ${esc(a.name)} bill text" placeholder="Item Total ₹349&#10;Delivery Fee ₹39&#10;Platform Fee ₹10&#10;GST and Restaurant Charges ₹21&#10;Item Discount −₹60&#10;To Pay ₹359"></textarea>
-            <div class="filler-btns"><button type="button" class="primary" data-parse>Fill from text</button></div>
-          </div>
-          <span class="status" data-status></span>
         </div>
       </div>`;
-    }).join("");
+    }).join("") || `<p class="empty-note">Turn on at least one app under “Apps and memberships”.</p>`;
   }
+  let cityStats = null;   // for the "usually costs" hint
   function renderResult() {
     const { rows, priced } = ranking();
     const best = priced[0], max = Math.max(...priced.map(r => r.t), 1);
     const what = [state.dish.trim(), state.rest.trim() && "from " + state.rest.trim()].filter(Boolean).join(" ") || "Your order";
     if (!best) {
       $("winner").className = "winner empty";
-      $("winner").innerHTML = `<span class="eyebrow">No prices yet</span><span class="big">Add a price for any app below</span>
-        <span class="note">Search ${esc(what.toLowerCase())} in each app, then fill in its bill.</span>`;
+      $("winner").innerHTML = `<span class="eyebrow">No prices yet</span><span class="big">Open an app below and fill its bill</span>`;
     } else {
       const next = priced[1], worst = priced[priced.length - 1];
       let note = priced.length === 1 ? "Add another app’s price to compare." :
         `${money(next.t - best.t)} less than ${esc(next.a.name)}` + (worst !== next ? `, ${money(worst.t - best.t)} less than ${esc(worst.a.name)}` : "") + ".";
-      if (best.eta) note += ` Arrives in about ${best.eta} min.`;
-      if (hasPerk(best.a) && +best.p.delivery) note += ` Delivery free with ${best.a.perkName}.`;
+      if (best.eta) note += ` ~${best.eta} min.`;
+      if (hasPerk(best.a) && +best.p.delivery) note += ` Free delivery with ${best.a.perkName}.`;
       let hint = "";
       for (const r of rows) {
         if (!r.a.perk || hasPerk(r.a) || r.t === null || r === best || !(+r.p.delivery)) continue;
         const w = r.t - (+r.p.delivery);
         if (w < best.t) { hint = `With ${r.a.perkName}, ${r.a.name} would be ${money(w)}, the cheapest.`; break; }
       }
+      let fair = "";
+      const d = state.dish.trim().toLowerCase();
+      const typ = d && cityStats && (cityStats.dishes || []).find(x => x.name.toLowerCase() === d && x.typical_price);
+      if (typ) {
+        const diff = best.t - typ.typical_price;
+        fair = `People in ${esc(cityName())} usually pay ${money(typ.typical_price)} for this. ` +
+          (Math.abs(diff) < 10 ? "This is about normal." : diff < 0 ? `<b style="color:var(--save)">${money(-diff)} below usual.</b>` : `<b style="color:var(--warn)">${money(diff)} above usual.</b>`);
+      }
       $("winner").className = "winner";
       $("winner").innerHTML = `<span class="eyebrow">${esc(what)} · ${esc(cityName())}</span>
         <span class="big">${money(best.t)}<small>on ${esc(best.a.name)}</small></span><span class="note">${note}</span>
-        ${hint ? `<span class="hint">${esc(hint)}</span>` : ""}`;
+        ${hint ? `<span class="hint">${esc(hint)}</span>` : ""}${fair ? `<span class="fair">${fair}</span>` : ""}`;
     }
-    $("strip").innerHTML = [...priced, ...rows.filter(r => r.t === null)].map(r => {
-      const cls = r === best ? "bar best" : r.t === null ? "bar none" : "bar";
+    $("strip").hidden = !priced.length;
+    $("strip").innerHTML = priced.map(r => {
+      const cls = r === best ? "bar-row best" : r.t === null ? "bar-row none" : "bar-row";
       const w = r.t === null ? 0 : Math.max(4, (r.t / max) * 100);
-      return `<div class="${cls}"><span class="name">${esc(r.a.name)}</span>
-        <span class="track" aria-hidden="true"><span class="fillbar" style="width:${w}%"></span></span>
-        <span class="amt">${r.t === null ? "No price" : money(r.t)}</span></div>`;
+      return `<div class="${cls}"><span class="name">${esc(r.a.name)}</span><span class="track" aria-hidden="true"><span class="fillbar" style="width:${w}%"></span></span>
+        <span class="amt">${r.t === null ? "—" : money(r.t)}</span></div>`;
     }).join("");
     document.querySelectorAll(".bill").forEach(el => {
       const a = appList().find(x => x.id === el.dataset.id);
       const t = a ? total(a, state.prices[a.id]) : null;
       const tot = el.querySelector(".tot");
-      tot.textContent = t === null ? "—" : money(t);
+      tot.textContent = t === null ? "Add price" : money(t);
+      tot.classList.toggle("empty", t === null);
       const isBest = best && el.dataset.id === best.a.id && priced.length > 1;
       tot.classList.toggle("best", !!isBest);
       el.querySelector(".pill").hidden = !isBest;
@@ -568,32 +633,8 @@ textarea { width: 100%; min-height: 96px; font: 15px/1.4 var(--font); color: var
     $("directLink").hidden = !r;
     if (r) $("directLink").href = "https://www.google.com/search?q=" + encodeURIComponent(`${r} ${cityName()} order online`);
   }
-  function renderInsights() {
-    const here = history.filter(h => h.city === cityName());
-    if (!here.length) {
-      $("insights").innerHTML = `<p class="empty-note">Save a few comparisons and this will show which app is usually cheapest in ${esc(cityName())} and how much you’ve saved.</p>`;
-    } else {
-      const wins = {};
-      here.forEach(h => wins[h.winner] = (wins[h.winner] || 0) + 1);
-      const [topApp, topN] = Object.entries(wins).sort((a, b) => b[1] - a[1])[0];
-      const saved = here.reduce((s, h) => s + (+h.saved || 0), 0);
-      $("insights").innerHTML = `<div class="stats">
-          <div class="stat"><b>${esc(topApp)}</b><span>cheapest in ${topN} of ${here.length} comparisons</span></div>
-          <div class="stat"><b>${money(saved)}</b><span>saved vs the priciest app</span></div>
-          <div class="stat"><b>${money(saved / here.length)}</b><span>average gap per order</span></div>
-        </div>
-        <ul class="hist sep">${here.slice(0, 8).map(h => `<li>
-          <div class="what"><div>${esc(h.dish || "Order")}${h.rest ? " · " + esc(h.rest) : ""}</div>
-          <small>${new Date(h.at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} · ${h.ordered ? `Ordered on ${esc(h.ordered)}${h.price ? " for " + money(h.price) : ""}` : `${esc(h.winner)} at ${money(h.total)}`}</small>
-          ${h.ordered ? `<div>${starsHtml(h.rating, "small", h.id)}</div>` : ""}</div>
-          <span class="amt">−${money(h.saved)}</span>
-          <button type="button" class="quiet" data-del="${esc(h.id)}" aria-label="Delete this comparison" style="color:var(--ink-2)">✕</button></li>`).join("")}</ul>`;
-    }
-    $("histFoot").innerHTML = store.cloud() ? `Saved to your account as ${esc(user.email || displayName())}.`
-      : configured ? `Saved in this browser only. <a href="#login" style="color:var(--tint)">Sign in</a> to keep it on every device.` : "Saved in this browser only.";
-  }
-  // ---------- Ordering + ratings ----------
-  const STAR_WORDS = ["", "Bad", "Not great", "Okay", "Good", "Loved it"];
+
+  // ---------- Ordering, ratings, reviews ----------
   function starsHtml(value, size, id) {
     return `<span class="stars ${size || ""}" role="radiogroup" aria-label="Rating"${id ? ` data-rate-id="${esc(id)}"` : ""}>` +
       [1,2,3,4,5].map(n => `<button type="button" role="radio" data-star="${n}" aria-checked="${!!value && n <= value}" aria-label="${n} star${n > 1 ? "s" : ""}, ${STAR_WORDS[n]}" title="${STAR_WORDS[n]}">★</button>`).join("") + `</span>`;
@@ -604,53 +645,128 @@ textarea { width: 100%; min-height: 96px; font: 15px/1.4 var(--font); color: var
     if (!priced.length) { $("orderPanel").hidden = true; return; }
     if (!priced.some(r => r.a.name === orderDraft.app)) orderDraft.app = priced[0].a.name;
     $("orderApps").innerHTML = priced.map(r => `<button type="button" data-app="${esc(r.a.name)}" aria-pressed="${r.a.name === orderDraft.app}">${esc(r.a.name)} · ${money(r.t)}</button>`).join("");
-    $("orderStars").outerHTML = starsHtml(orderDraft.rating).replace('class="stars ', 'id="orderStars" aria-labelledby="rateLbl" class="stars ');
+    $("orderStars").innerHTML = starsHtml(orderDraft.rating);
     $("rateLbl").textContent = orderDraft.rating ? `How was it? ${STAR_WORDS[orderDraft.rating]}` : "How was it? You can rate it later too.";
   }
   function comparisonRecord() {
     const { priced } = ranking();
     const best = priced[0], worst = priced[priced.length - 1];
-    return { at: Date.now(), city: cityName(), dish: state.dish.trim().slice(0, 80), rest: state.rest.trim().slice(0, 80),
+    return { at: Date.now(), city: cityName(), areaKey: areaKey(), dish: state.dish.trim().slice(0, 80), rest: state.rest.trim().slice(0, 80),
       winner: best.a.name.slice(0, 40), total: Math.round(best.t), saved: Math.round(worst.t - best.t),
       totals: Object.fromEntries(priced.map(r => [r.a.name, Math.round(r.t)])) };
   }
+  const reviewNote = (h) => !h.review ? "" : !store.cloud() ? "Saved in this browser; sign in to publish reviews."
+    : h.reviewStatus === "ok" ? "Public" : h.reviewStatus === "reported" ? "Hidden after reports from other users." : "Not public: it may contain abusive words or personal details. Edit it to publish.";
 
-  // ---------- Popular (live, anonymous counts from every signed-in user's orders) ----------
-  let pop = { kind: "dishes", scope: "city", data: null, at: 0, timer: null };
-  async function loadPopular() {
-    if (!sb) return renderPopular();
-    const { data, error } = await sb.rpc("popular_stats", { p_city: pop.scope === "city" ? cityName() : null, p_days: 30 });
-    if (!error) { pop.data = data; pop.at = Date.now(); }
-    else if (!pop.data) pop.error = true;
-    renderPopular();
+  // ---------- Discover (live, anonymous) ----------
+  let disc = { scope: null, stats: null, reviews: null, at: 0, timer: null, err: false };
+  const discScope = () => disc.scope || (areaKey() ? "area" : "city");
+  function discArgs() {
+    const s = discScope();
+    return { p_city: s === "all" ? null : cityName(), p_area: s === "area" ? areaKey() : null };
   }
-  function renderPopular() {
-    $("scopeCity").textContent = cityName() === "your city" ? "My city" : cityName();
-    document.querySelectorAll("[data-pop]").forEach(b => b.setAttribute("aria-pressed", b.dataset.pop === pop.kind));
-    document.querySelectorAll("[data-scope]").forEach(b => b.setAttribute("aria-pressed", b.dataset.scope === pop.scope));
+  async function loadDiscover() {
+    if (!sb) return renderDiscover();
+    const a = discArgs();
+    if (discScope() === "area" && !a.p_area) { renderDiscover(); return; }
+    const [st, rv] = await Promise.all([
+      sb.rpc("popular_stats", { p_city: a.p_city, p_days: 30, p_area: a.p_area }),
+      sb.rpc("recent_reviews", { p_city: a.p_city, p_area: a.p_area, p_limit: 8 })
+    ]);
+    disc.err = !!(st.error || rv.error);
+    if (!st.error) disc.stats = st.data;
+    if (!rv.error) disc.reviews = rv.data;
+    disc.at = Date.now();
+    renderDiscover();
+  }
+  async function loadCityStats() {
+    if (!sb) return;
+    const { data, error } = await sb.rpc("popular_stats", { p_city: cityName(), p_days: 90, p_area: null });
+    if (!error) { cityStats = data; renderResult(); }
+  }
+  function listHtml(items, kind) {
+    const max = Math.max(...items.map(i => i.orders), 1);
+    return items.slice(0, 6).map((i, n) => {
+      const bits = [`${i.orders} order${i.orders > 1 ? "s" : ""}`];
+      if (i.ratings) bits.push(`<span class="rated">★ ${esc(i.rating)}</span>`);
+      const sub = [i.people > 1 ? `${i.people} people` : "", kind === "dish" && i.typical_price ? `usually ${money(i.typical_price)}` : ""].filter(Boolean).join(" · ");
+      return `<li><span class="rank">${n + 1}</span><span class="nm">${esc(i.name)}</span><span class="ct">${bits.join(" · ")}</span>
+        ${sub ? `<span class="sub">${sub}</span>` : ""}<span class="track" aria-hidden="true"><span class="fillbar" style="width:${(i.orders / max) * 100}%"></span></span></li>`;
+    }).join("");
+  }
+  function renderDiscover() {
+    const s = discScope(), area = areaLabel();
+    document.querySelectorAll("[data-scope]").forEach(b => b.setAttribute("aria-pressed", b.dataset.scope === s));
+    $("scopeArea").textContent = area ? (area.length > 14 ? "Near me" : area) : "Near me";
+    $("scopeCity").textContent = cityName() === "your city" ? "City" : cityName();
+    const place = s === "area" ? "near you" : s === "city" ? "in " + cityName() : "on Nom Nom";
+    $("eatTitle").textContent = s === "all" ? "What people are eating" : `People ${place} are eating`;
+    const note = $("scopeNote");
+    note.hidden = !(s === "area");
+    note.textContent = !area ? "Add your area or PIN on the Compare tab to see what’s popular near you." : `Showing orders from ${area}. Items appear once at least 2 people have ordered them.`;
     if (!configured) {
-      $("popList").innerHTML = `<li style="display:block;color:var(--ink-2);font-size:15px">Live rankings appear once accounts are set up on this site.</li>`;
-      $("appsShare").innerHTML = ""; $("popFoot").textContent = ""; return;
+      const msg = `<p class="empty-note">Live stats appear once accounts are set up on this site.</p>`;
+      $("tiles").innerHTML = ""; $("dishList").innerHTML = msg; $("restList").innerHTML = ""; $("reviewList").innerHTML = ""; $("popFoot").textContent = ""; return;
     }
-    const d = pop.data, items = d ? (d[pop.kind] || []) : [];
-    if (!d) {
-      $("popList").innerHTML = `<li style="display:block;color:var(--ink-2);font-size:15px">${pop.error ? "Couldn’t load what’s popular. It will retry shortly." : "Loading what people are ordering…"}</li>`;
-    } else if (!items.length) {
-      $("popList").innerHTML = `<li style="display:block;color:var(--ink-2);font-size:15px">No orders logged ${pop.scope === "city" ? "in " + esc(cityName()) + " " : ""}yet. Tap “I ordered this” after your next order to start the list.</li>`;
+    const st = disc.stats, rv = disc.reviews;
+    if (!st) {
+      const m = `<p class="empty-note">${disc.err ? "Couldn’t load stats. Retrying shortly." : s === "area" && !areaKey() ? "No area set yet." : "Loading…"}</p>`;
+      $("tiles").innerHTML = ""; $("dishList").innerHTML = m; $("restList").innerHTML = ""; $("reviewList").innerHTML = ""; return;
+    }
+    const winners = st.winners || [], wTotal = winners.reduce((x, w) => x + w.wins, 0);
+    const topWin = winners[0];
+    $("tiles").innerHTML = `
+      <div class="tile"><b>${st.total}</b><span>orders, last 30 days</span></div>
+      <div class="tile"><b>${st.people}</b><span>people ordering</span></div>
+      <div class="tile"><b>${topWin ? esc(topWin.name) : "—"}</b><span>${topWin ? `cheapest in ${Math.round(topWin.wins / wTotal * 100)}% of ${st.comparisons} comparisons` : "cheapest app"}</span></div>`;
+    $("dishList").innerHTML = (st.dishes || []).length ? listHtml(st.dishes, "dish")
+      : `<p class="empty-note">Nothing yet ${place}. Log your next order with “I ordered this” to start the list.</p>`;
+    $("restList").innerHTML = (st.restaurants || []).length ? listHtml(st.restaurants, "rest")
+      : `<p class="empty-note">Add the restaurant name when you compare, and it’ll show up here.</p>`;
+    $("reviewList").innerHTML = (rv || []).length ? rv.map(r => `<li>
+        <div class="top"><b>${esc(r.dish || "Order")}${r.restaurant ? " · " + esc(r.restaurant) : ""}</b>${r.rating ? `<span class="rated">${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}</span>` : ""}</div>
+        <p>${esc(r.review)}</p>
+        <div class="meta"><span>${[r.app ? "via " + esc(r.app) : "", r.at && !isNaN(Date.parse(r.at)) ? ago(Date.parse(r.at)) : ""].filter(Boolean).join(" · ")}</span><button type="button" class="quiet" data-report="${esc(r.id)}">Report</button></div>
+      </li>`).join("") : `<p class="empty-note">No reviews ${place} yet. Add one when you log an order.</p>`;
+    $("popFoot").innerHTML = `<span class="live">Live</span> · refreshes every 30 seconds`;
+  }
+  function startDiscoverTimer() {
+    clearInterval(disc.timer);
+    disc.timer = setInterval(() => { if (!document.hidden && tab === "discover" && !$("view-app").hidden) loadDiscover(); }, 30000);
+  }
+
+  // ---------- History ----------
+  function renderHistory() {
+    const here = history;
+    if (!here.length) {
+      $("insights").innerHTML = `<p class="empty-note">Comparisons and orders you save show up here, with how much you’ve saved and which app wins most for you.</p>`;
     } else {
-      const max = Math.max(...items.map(i => i.orders), 1);
-      $("popList").innerHTML = items.map((i, n) => `<li><span class="rank">${n + 1}</span><span class="nm">${esc(i.name)}</span>
-        <span class="ct">${i.orders} order${i.orders > 1 ? "s" : ""}${i.ratings ? ` · <span class="rated">★ ${esc(i.rating)}</span>` : ""}</span>
-        <span class="track" aria-hidden="true"><span class="fillbar" style="width:${(i.orders / max) * 100}%"></span></span></li>`).join("");
+      const wins = {}; here.forEach(h => wins[h.winner] = (wins[h.winner] || 0) + 1);
+      const [topApp, topN] = Object.entries(wins).sort((a, b) => b[1] - a[1])[0];
+      const saved = here.reduce((s, h) => s + (+h.saved || 0), 0), orders = here.filter(h => h.ordered).length;
+      $("insights").innerHTML = `<div class="tiles">
+          <div class="tile"><b>${money(saved)}</b><span>saved vs the priciest app</span></div>
+          <div class="tile"><b>${esc(topApp)}</b><span>cheapest ${topN} of ${here.length} times</span></div>
+          <div class="tile"><b>${orders}</b><span>orders logged</span></div>
+        </div>
+        <ul class="hist sep">${here.slice(0, 30).map(h => `<li data-id="${esc(h.id)}">
+          <div class="what"><div>${esc(h.dish || "Order")}${h.rest ? " · " + esc(h.rest) : ""}</div>
+            <small>${new Date(h.at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} · ${esc(h.city || "")} · ${h.ordered ? `ordered on ${esc(h.ordered)}${h.price ? " for " + money(h.price) : ""}` : `${esc(h.winner)} at ${money(h.total)}`}</small></div>
+          <span class="amt">−${money(h.saved)}</span>
+          <button type="button" class="quiet" data-del aria-label="Delete this entry" style="color:var(--ink-2)">✕</button>
+          ${h.ordered ? `<div class="extra">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">${starsHtml(h.rating, "small", h.id)}<button type="button" class="quiet" data-rev style="font-size:13px">${h.review ? "Edit review" : "Write a review"}</button></div>
+            ${h.review ? `<div class="myrev ${store.cloud() && h.reviewStatus !== "ok" ? "flag" : ""}">“${esc(h.review)}” · ${esc(reviewNote(h))}</div>` : ""}
+            <div data-revbox hidden style="display:grid;gap:4px"><textarea maxlength="280" aria-label="Your review">${esc(h.review || "")}</textarea>
+              <div class="btns" style="justify-content:flex-end"><button type="button" class="quiet" data-revcancel>Cancel</button><button type="button" class="primary" data-revsave>Save review</button></div></div>
+          </div>` : ""}
+        </li>`).join("")}</ul>`;
     }
-    const apps = d && d.apps || [], tot = apps.reduce((s, a) => s + a.orders, 0);
-    $("appsShare").innerHTML = tot ? `<span>Ordered via</span>` + apps.slice(0, 5).map(a => `<span>${esc(a.name)} ${Math.round(a.orders / tot * 100)}%</span>`).join("") : "";
-    $("popFoot").innerHTML = d ? `<span class="live">Live</span> · ${d.total} order${d.total === 1 ? "" : "s"} logged by Nom Nom users. Refreshes every 30 seconds.` : "";
+    $("histFoot").innerHTML = store.cloud() ? `Saved to your account as ${esc(user.email || displayName())}.`
+      : configured ? `Saved in this browser only. <a href="#login" style="color:var(--tint)">Sign in</a> to keep it everywhere and publish reviews.` : "Saved in this browser only.";
   }
-  function startPopular() {
-    clearInterval(pop.timer); loadPopular();
-    pop.timer = setInterval(() => { if (!document.hidden && !$("view-app").hidden) loadPopular(); }, 30000);
-  }
+
+  function renderAll() { syncInputs(); renderChips(); renderBills(); renderResult(); setTab(tab); save(); }
 
   // ---------- Screenshot reading (Tesseract OCR, runs on the device) ----------
   let tessLoad = null;
@@ -729,11 +845,6 @@ textarea { width: 100%; min-height: 96px; font: 15px/1.4 var(--font); color: var
     }
   }
 
-  function renderAll() {
-    $("otherRow").hidden = state.city !== "other";
-    syncInputs(); renderChips(); renderBills(); renderResult(); renderInsights(); renderPopular(); save();
-  }
-
   // ---------- Bill filling ----------
   // Returns "full" (breakdown filled), "total" (only the final amount could be trusted) or false.
   function applyBill(id, b) {
@@ -781,23 +892,22 @@ textarea { width: 100%; min-height: 96px; font: 15px/1.4 var(--font); color: var
   }
   function parseBillText(text) { return sumEntries(billEntries(text)); }
 
-  // ---------- Events: comparison ----------
-  $("city").addEventListener("change", e => { state.city = e.target.value; renderAll(); if (pop.scope === "city") { pop.data = null; renderPopular(); loadPopular(); } });
-  $("otherCity").addEventListener("input", e => { state.otherCity = e.target.value; renderResult(); renderInsights(); save(); });
-  $("area").addEventListener("input", e => { state.area = e.target.value; save(); });
-  $("dish").addEventListener("input", e => { state.dish = e.target.value; renderResult(); save(); refreshLinks(); });
-  $("rest").addEventListener("input", e => { state.rest = e.target.value; renderResult(); save(); refreshLinks(); });
-  function refreshLinks() {
-    document.querySelectorAll(".bill").forEach(el => {
-      const a = appList().find(x => x.id === el.dataset.id); if (!a) return;
-      const old = el.querySelector(".bill-head > a, .bill-head > .tag");
-      if (old) old.outerHTML = searchLink(a);
-    });
-  }
-  ["perkSwiggy","perkZomato"].forEach(k => $(k).addEventListener("change", e => { state.perks[k] = e.target.checked; renderResult(); save(); }));
+  // ---------- Events: compare ----------
+  document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) setTab(b.dataset.tab); });
+  document.querySelector(".tabs").addEventListener("keydown", e => {
+    const order = ["compare","discover","history"], i = order.indexOf(tab);
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const n = order[(i + (e.key === "ArrowRight" ? 1 : 2)) % 3]; setTab(n); $("tab-" + n).focus(); }
+  });
+  $("city").addEventListener("change", e => { state.city = e.target.value; disc.stats = null; cityStats = null; renderAll(); loadCityStats(); });
+  $("otherCity").addEventListener("input", e => { state.otherCity = e.target.value; renderResult(); save(); });
+  $("area").addEventListener("input", e => { state.area = e.target.value; save(); disc.stats = null; });
+  $("area").addEventListener("change", () => { if (tab === "discover") loadDiscover(); });
+  $("dish").addEventListener("input", e => { state.dish = e.target.value; renderResult(); save(); });
+  $("rest").addEventListener("input", e => { state.rest = e.target.value; renderResult(); save(); });
+  ["perkSwiggy","perkZomato"].forEach(k => $(k).addEventListener("change", e => { state.perks[k] = e.target.checked; renderChips(); renderResult(); save(); }));
   $("chips").addEventListener("click", e => {
     const b = e.target.closest(".chip"); if (!b) return;
-    state.enabled[state.city + ":" + b.dataset.id] = !isOn(b.dataset.id); renderAll();
+    state.enabled[state.city + ":" + b.dataset.id] = !isOn(b.dataset.id); renderChips(); renderBills(); renderResult(); save();
   });
   $("bills").addEventListener("input", e => {
     const inp = e.target.closest("input[data-k]"); if (!inp) return;
@@ -809,9 +919,17 @@ textarea { width: 100%; min-height: 96px; font: 15px/1.4 var(--font); color: var
   $("bills").addEventListener("click", e => {
     const card = e.target.closest(".bill"); if (!card) return;
     const id = card.dataset.id;
+    if (e.target.closest("[data-toggle]")) {
+      openBill = openBill === id ? null : id;
+      document.querySelectorAll(".bill").forEach(el => {
+        const o = el.dataset.id === openBill;
+        el.toggleAttribute("open", o); el.querySelector(".acc-body").hidden = !o; el.querySelector("[data-toggle]").setAttribute("aria-expanded", o);
+      });
+      return;
+    }
     if (e.target.closest("[data-remove]")) {
       const n = e.target.closest("[data-remove]").dataset.remove;
-      state.custom = state.custom.filter(x => x !== n); delete state.prices["c:" + n]; renderAll(); return;
+      state.custom = state.custom.filter(x => x !== n); delete state.prices["c:" + n]; renderChips(); renderBills(); renderResult(); save(); return;
     }
     if (e.target.closest("[data-shot]")) { card.querySelector("[data-file]").click(); return; }
     if (e.target.closest("[data-pastetoggle]")) {
@@ -834,34 +952,21 @@ textarea { width: 100%; min-height: 96px; font: 15px/1.4 var(--font); color: var
     e.preventDefault();
     const n = $("newApp").value.trim().slice(0, 30);
     if (n && !appList().some(a => a.name.toLowerCase() === n.toLowerCase())) state.custom.push(n);
-    $("newApp").value = ""; renderAll();
+    $("newApp").value = ""; renderChips(); renderBills(); renderResult(); save();
   });
-  $("insights").addEventListener("click", async e => {
-    const star = e.target.closest("[data-rate-id] [data-star]");
-    if (star) {
-      const id = star.closest("[data-rate-id]").dataset.rateId, n = +star.dataset.star;
-      try { await store.rate(id, n); renderInsights(); toast(`Rated ${n} star${n > 1 ? "s" : ""}: ${STAR_WORDS[n]}`); if (store.cloud()) loadPopular(); }
-      catch { toast("Couldn’t save your rating. Try again."); }
-      return;
-    }
-    const b = e.target.closest("[data-del]"); if (!b) return;
-    try { await store.remove(b.dataset.del); renderInsights(); } catch { toast("Couldn’t delete that. Try again."); }
-  });
-  const clearPrices = () => { state.prices = {}; state.example = false; renderAll(); };
-  $("clearEx").addEventListener("click", clearPrices);
+  $("clearEx").addEventListener("click", () => { state.prices = {}; state.example = false; renderBills(); renderResult(); save(); });
   $("saveBtn").addEventListener("click", async () => {
-    const { priced } = ranking(); if (priced.length < 2) return;
-    const rec = comparisonRecord();
+    if (ranking().priced.length < 2) return;
     $("saveBtn").disabled = true;
-    try { await store.add(rec); $("saveStatus").textContent = store.cloud() ? "Saved to your account." : "Saved in this browser."; renderInsights(); }
-    catch { $("saveStatus").textContent = "Couldn’t save. Check your connection and try again."; }
+    try { await store.add(comparisonRecord()); $("saveStatus").textContent = "Saved"; }
+    catch { $("saveStatus").textContent = "Couldn’t save. Try again."; }
     $("saveBtn").disabled = false;
   });
-
   $("orderBtn").addEventListener("click", () => {
     const p = $("orderPanel"); p.hidden = !p.hidden;
-    if (!p.hidden) { orderDraft = { app: null, rating: 0 }; renderOrderPanel(); }
+    if (!p.hidden) { orderDraft = { app: null, rating: 0 }; $("orderReview").value = ""; $("orderCount").textContent = "0 / 280"; renderOrderPanel(); }
   });
+  $("orderReview").addEventListener("input", e => $("orderCount").textContent = `${e.target.value.length} / 280`);
   $("orderPanel").addEventListener("click", async e => {
     const app = e.target.closest("[data-app]");
     if (app) { orderDraft.app = app.dataset.app; renderOrderPanel(); return; }
@@ -871,22 +976,60 @@ textarea { width: 100%; min-height: 96px; font: 15px/1.4 var(--font); color: var
     if (e.target.closest("#orderSave")) {
       const { priced } = ranking(); if (!priced.length) return;
       const chosen = priced.find(r => r.a.name === orderDraft.app) || priced[0];
-      const rec = Object.assign(comparisonRecord(), { ordered: chosen.a.name.slice(0, 40), price: Math.round(chosen.t), rating: orderDraft.rating || null });
+      const rec = Object.assign(comparisonRecord(), { ordered: chosen.a.name.slice(0, 40), price: Math.round(chosen.t), rating: orderDraft.rating || null, review: $("orderReview").value.trim().slice(0, 280) || null });
       $("orderSave").disabled = true;
       try {
-        await store.add(rec);
+        const saved = await store.add(rec);
         $("orderPanel").hidden = true;
-        $("saveStatus").innerHTML = store.cloud() ? `Order saved${rec.rating ? "" : ". Rate it from your history once it arrives"}.`
-          : configured ? `Saved in this browser. <a href="#login" style="color:var(--tint)">Sign in</a> to count it in the rankings.` : "Saved in this browser.";
-        renderInsights(); if (store.cloud()) loadPopular();
-      } catch { $("saveStatus").textContent = "Couldn’t save the order. Check your connection and try again."; }
+        $("saveStatus").innerHTML = !store.cloud() ? (configured ? `Saved here. <a href="#login" style="color:var(--tint)">Sign in</a> to count it.` : "Saved")
+          : saved.review && saved.reviewStatus !== "ok" ? `<span style="color:var(--warn)">Order saved. Review not public: it may contain abuse or personal details.</span>` : "Order saved";
+        disc.stats = null; loadCityStats();
+      } catch (err) { $("saveStatus").textContent = /20 reviews/.test(err?.message || "") ? "You can post up to 20 reviews a day." : "Couldn’t save. Try again."; }
       $("orderSave").disabled = false;
     }
   });
-  $("popular").addEventListener("click", e => {
-    const k = e.target.closest("[data-pop]"), sc = e.target.closest("[data-scope]");
-    if (k) { pop.kind = k.dataset.pop; renderPopular(); }
-    if (sc && sc.dataset.scope !== pop.scope) { pop.scope = sc.dataset.scope; pop.data = null; renderPopular(); loadPopular(); }
+
+  // ---------- Events: discover ----------
+  $("pane-discover").addEventListener("click", async e => {
+    const sc = e.target.closest("[data-scope]");
+    if (sc) { disc.scope = sc.dataset.scope; disc.stats = null; disc.reviews = null; renderDiscover(); loadDiscover(); return; }
+    const rep = e.target.closest("[data-report]");
+    if (rep) {
+      if (!user) { toast("Sign in to report a review."); return; }
+      rep.disabled = true;
+      const { data, error } = await sb.rpc("report_review", { p_id: rep.dataset.report });
+      if (error) { toast("Couldn’t report that. Try again."); rep.disabled = false; return; }
+      if (data === "own") { toast("That’s your own review."); rep.disabled = false; return; }
+      toast(data === "hidden" ? "Thanks. The review is now hidden." : "Thanks for reporting. Two reports hide a review.");
+      rep.textContent = "Reported";
+      if (data === "hidden") loadDiscover();
+    }
+  });
+
+  // ---------- Events: history ----------
+  $("insights").addEventListener("click", async e => {
+    const li = e.target.closest("li[data-id]"); if (!li) return;
+    const id = li.dataset.id;
+    const star = e.target.closest("[data-rate-id] [data-star]");
+    if (star) {
+      const n = +star.dataset.star;
+      try { await store.update(id, { rating: n }); renderHistory(); toast(`Rated ${n} star${n > 1 ? "s" : ""}: ${STAR_WORDS[n]}`); }
+      catch { toast("Couldn’t save your rating. Try again."); }
+      return;
+    }
+    if (e.target.closest("[data-rev]")) { const b = li.querySelector("[data-revbox]"); b.hidden = !b.hidden; if (!b.hidden) b.querySelector("textarea").focus(); return; }
+    if (e.target.closest("[data-revcancel]")) { li.querySelector("[data-revbox]").hidden = true; return; }
+    if (e.target.closest("[data-revsave]")) {
+      const text = li.querySelector("[data-revbox] textarea").value.trim().slice(0, 280);
+      try {
+        const h = await store.update(id, { review: text || null }); renderHistory();
+        toast(!text ? "Review removed" : !store.cloud() ? "Review saved in this browser" : h.reviewStatus === "ok" ? "Review published" : "Saved, but not public: it may contain abuse or personal details.");
+      } catch (err) { toast(/20 reviews/.test(err?.message || "") ? "You can post up to 20 reviews a day." : "Couldn’t save your review. Try again."); }
+      return;
+    }
+    if (e.target.closest("[data-del]")) {
+      try { await store.remove(id); renderHistory(); } catch { toast("Couldn’t delete that. Try again."); }
+    }
   });
 
   // ---------- Events: sign-in ----------
@@ -905,7 +1048,6 @@ textarea { width: 100%; min-height: 96px; font: 15px/1.4 var(--font); color: var
     const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo } });
     if (error) { $("loginMsg").className = "msg err"; $("loginMsg").textContent = "Google sign-in isn’t available right now. Use the email link instead."; }
   });
-  $("guestBtn").addEventListener("click", () => { lsSet(GUEST, true); go(""); });
 
   // ---------- Events: profile ----------
   $("pfCity").addEventListener("change", () => $("pfOtherRow").hidden = $("pfCity").value !== "other");
@@ -919,7 +1061,7 @@ textarea { width: 100%; min-height: 96px; font: 15px/1.4 var(--font); color: var
     if (error) { $("pfStatus").textContent = "Couldn’t save. Try again."; return; }
     profile = row;
     Object.assign(state, { city: row.home_city, otherCity: row.other_city, area: row.area, perks: { perkSwiggy: row.swiggy_one, perkZomato: row.zomato_gold } });
-    save(); $("pfStatus").textContent = "Saved"; renderProfile(); $("pfStatus").textContent = "Saved";
+    save(); disc.stats = null; cityStats = null; loadCityStats(); renderProfile(); $("pfStatus").textContent = "Saved";
   });
   $("clearHistBtn").addEventListener("click", () => $("clearConfirm").hidden = false);
   $("clearNo").addEventListener("click", () => $("clearConfirm").hidden = true);
@@ -934,23 +1076,17 @@ textarea { width: 100%; min-height: 96px; font: 15px/1.4 var(--font); color: var
     const was = user && user.id;
     user = session ? session.user : null;
     if (user && user.id !== was) {
-      lsSet(GUEST, true);
-      await loadProfile();
-      await store.importGuest();
-      await store.load();
+      await loadProfile(); await store.importGuest(); await store.load();
       if (location.hash === "#login") location.hash = "";
-    } else if (!user) {
-      profile = null; history = lsGet(HKEY) || [];
-    }
+    } else if (!user) { profile = null; history = lsGet(HKEY) || []; }
     route();
   }
-  startPopular();
+  startDiscoverTimer();
+  loadCityStats();
   if (sb) {
     sb.auth.onAuthStateChange((_event, session) => { setTimeout(() => onSession(session), 0); });
     sb.auth.getSession().then(({ data }) => onSession(data.session));
-  } else {
-    route();
-  }
+  } else route();
 })();
 </script>
 </body>

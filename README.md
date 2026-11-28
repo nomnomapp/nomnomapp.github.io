@@ -12,7 +12,8 @@ Live site: https://indranil-sscu.github.io/nom-nom/
 - See the cheapest total, a to-scale ranking of every app, and whether a Swiggy One or Zomato Gold membership would change the winner.
 - Save comparisons to learn which app is usually cheapest in your city and how much you've saved.
 - Log what you ordered and rate it from 1 to 5 stars, now or once it arrives.
-- See live rankings of the most ordered dishes and restaurants, with average ratings, in your city or everywhere. Anyone can see them; they're built from signed-in users' orders, and only counts and averages are shared.
+- **Discover**: what people near you (by PIN or locality), in your city or everywhere are eating, top restaurants, the usual price for a dish, which app wins comparisons most often, and the latest reviews. Built from signed-in users' orders; only counts and averages are shared, and area lists need at least 2 different people.
+- **Reviews** are anonymous and screened in the database before anyone sees them: abusive words and slurs (English, Hindi and Bengali, including disguised spellings like f*ck or b1tch), phone numbers, emails, links and @mentions are hidden automatically. Two reports from different people hide a review, and each person can post up to 20 a day. Add words to the `blocked_terms` table to extend the filter.
 - Sign in (email link or Google) to keep a profile (name, home city, area, memberships) and your history on every device. Without an account it works as a guest and keeps history in the browser.
 
 ## Setting up accounts (Supabase)
