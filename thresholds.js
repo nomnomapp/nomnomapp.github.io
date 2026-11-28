@@ -1,13 +1,17 @@
-// Privacy thresholds: the single place the numbers live on the web side.
-// index.html uses them to word every on-page explanation; privacy.html fills its figures from them.
-// The database enforces the same numbers on its own, in privacy_min_people(), privacy_range_min_people()
-// and review_report_threshold() (migrations/004 and 005). tests/privacy.test.mjs fails if the two drift apart.
-// Raising a number here without changing the database only changes the wording, never what is shown.
+// Privacy and moderation numbers: the single place they live on the web side.
+// index.html, privacy.html and terms.html word every explanation from these.
+// The database enforces the same numbers on its own (nomnom_settings() in migrations/006 lists them), so changing a
+// number here only changes the wording, never what is shown. tests/privacy.test.mjs fails if the two drift apart.
 window.NOMNOM_PRIVACY = Object.freeze({
-  minPeople: 3,        // every public figure (city or area) needs at least this many different people
-  rangePeople: 5,      // lowest and highest single report are shown only with at least this many people
-  reportsToHide: 3,    // different signed-in people who must report a review before it is hidden
-  strongPeople: 5,     // "Strong evidence" in Find a deal (grading only; cannot lower minPeople)
+  minPeople: 3,          // every public figure (city or area) needs at least this many different people
+  rangePeople: 5,        // lowest and highest single report are shown only with at least this many people
+  ratingPeople: 5,       // an average rating is shown only when this many different people rated
+  priceStep: 5,          // public prices are rounded to the nearest ₹5
+  reportsToHide: 3,      // different signed-in people who must report a review before it is hidden
+  reportsPerDay: 10,     // reports one account can make in a day
+  accountAgeHours: 24,   // contributions and reports from younger accounts don't count yet
+  strongPeople: 5,       // "Strong evidence" in Find a deal
   strongReports: 5,
-  freshDays: 7
+  freshDays: 7,
+  savesPerDay: 200       // saves one account can make in a day
 });

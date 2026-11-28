@@ -2,7 +2,8 @@
 import fs from "fs"; import path from "path"; import { fileURLToPath } from "url";
 const html = fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../index.html"), "utf8");
 const block = html.slice(html.indexOf("  // ---------- Bills: one model, one calculation ----------"), html.indexOf("  // ---------- State ----------"));
-const test = new Function(block + `
+const ocr = html.slice(html.indexOf("  // ---------- Screenshot reading"), html.indexOf("  // ---------- Events: compare ----------"));
+const test = new Function(block + ocr + `
 let state = { prices: {} };
 const appList = () => ["swiggy","zomato","magicpin","zepto"].map(id => ({ id, name: id }));
 const isOn = () => true;
@@ -20,6 +21,23 @@ state.prices = { swiggy: { mode: "quick", pay: 359 }, zomato: { mode: "quick", p
 ok("ties detected", ranking().tied.length === 2);
 ok("old saved entries upgrade, blanks stay blank", billOf({ item: 349, delivery: "", fees: "", off: "" }).status === "incomplete");
 ok("12.3.4 is cleaned to 12.3", cleanAmount("12.3.4") === "12.3");
+ok("a final amount of 0 is never a price (quick)", billOf({ mode: "quick", pay: 0 }).payable === null && billOf({ mode: "quick", pay: 0 }).status === "incomplete");
+ok("a final amount of 0 is never a price (detail, no lines)", billOf({ mode: "detail", pay: 0 }).payable === null);
+state.prices = { swiggy: { mode: "quick", pay: 0 }, zomato: { mode: "quick", pay: 359 } };
+ok("₹0 doesn't win the ranking", ranking().priced.length === 1 && ranking().priced[0].a.id === "zomato");
+const r1 = parseOcrText("Item Total 320\\nDelivery Fee 25\\nPlatform Fee 5\\nGST and Restaurant Charges 16\\nTo Pay 366");
+ok("screenshot without ₹ signs: the reading that adds up as read wins (320/366, not 20/66)", r1.item === 320 && r1.pay === 366);
+const r2 = parseOcrText("Item Total 250\\nDelivery Fee 30\\nPlatform Fee 10\\nGST 9\\nTo Pay 299");
+ok("…and 250/299 stays 250/299", r2.item === 250 && r2.pay === 299);
+const r3 = parseOcrText("Item Total ₹349\\nDelivery Fee ₹39\\nPlatform Fee ₹10\\nGST ₹21\\nTo Pay 7419");
+ok("a ₹ read as a leading 7 on the total is still repaired", r3.pay === 419);
+const t1 = parseBillText("Item Total ₹349\\nDelivery Fee ₹39\\nDelivery Partner Tip ₹30\\nPlatform Fee ₹10\\nGST ₹21\\nTo Pay ₹449");
+ok("tips are left out: delivery stays 39, final amount 419", t1.delivery === 39 && t1.pay === 419 && t1.tip === 30);
+const t2 = parseBillText("Item Total ₹300\\nDelivery Fee ₹20\\nFeeding India donation ₹2\\nTo Pay ₹322");
+ok("a donation isn't a fee", t2.gst === undefined && t2.pay === 320);
+const t3 = parseOcrText("Item Total 349\\nDelivery Fee 39\\nTip for delivery partner 30\\nPlatform Fee 10\\nGST 21\\nTo Pay 449");
+ok("screenshot with a tip: final amount without the tip", t3.pay === 419 && t3.tip === 30);
+ok("a bare 'Total' line is the final amount", parseBillText("Item Total ₹300\\nTotal ₹359").pay === 359);
 return out;`);
 let fail = 0;
 for (const [name, pass] of test()) { console.log((pass ? "PASS " : "FAIL ") + name); if (!pass) fail++; }

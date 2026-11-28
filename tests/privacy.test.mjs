@@ -1,4 +1,4 @@
-// Privacy and moderation tests: loads schema.sql and every migration (002 to 005) into an in-memory Postgres (PGlite),
+// Privacy and moderation tests: loads schema.sql and every migration (002 to 006) into an in-memory Postgres (PGlite),
 // then checks the thresholds, what the public functions return, what the anon role can reach, and review reports.
 // Run: npm test
 import { PGlite } from "@electric-sql/pglite";
@@ -11,14 +11,15 @@ let fail = 0;
 const ok = (name, cond, got) => { console.log((cond ? "PASS " : "FAIL ") + name + (cond ? "" : "\n     got: " + JSON.stringify(got))); if (!cond) fail++; };
 
 // A stand-in for Supabase: roles, an auth.uid() that reads a setting, and the default table grants Supabase gives anon and authenticated.
-await db.exec(`create schema auth; create table auth.users (id uuid primary key);
+await db.exec(`create schema auth; create table auth.users (id uuid primary key, created_at timestamptz not null default now() - interval '30 days');
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
   create role anon; create role authenticated;
   grant usage on schema public, auth to anon, authenticated;
   grant execute on function auth.uid() to anon, authenticated;
-  alter default privileges in schema public grant all on tables to anon, authenticated;`);
-for (const f of ["schema.sql", "migrations/002_find_a_deal.sql", "migrations/003_spending.sql", "migrations/004_privacy_hardening.sql", "migrations/005_review_moderation.sql"]) await db.exec(read(f));
-for (const f of ["migrations/004_privacy_hardening.sql", "migrations/005_review_moderation.sql"]) await db.exec(read(f));   // safe to run twice
+  alter default privileges in schema public grant all on tables to anon, authenticated;
+  alter default privileges in schema public grant execute on functions to anon, authenticated;`);
+for (const f of ["schema.sql", "migrations/002_find_a_deal.sql", "migrations/003_spending.sql", "migrations/004_privacy_hardening.sql", "migrations/005_review_moderation.sql", "migrations/006_review_fixes.sql"]) await db.exec(read(f));
+for (const f of ["migrations/004_privacy_hardening.sql", "migrations/005_review_moderation.sql", "migrations/006_review_fixes.sql"]) await db.exec(read(f));   // safe to run twice
 const U = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, "0")}`;
 for (let i = 1; i <= 14; i++) await db.query("insert into auth.users values ($1)", [U(i)]);
 const q = async (sql, args) => (await db.query(sql, args)).rows;
@@ -32,11 +33,14 @@ const fails = async (fn) => { try { await fn(); return null; } catch (e) { retur
 const js = read("thresholds.js");
 const jsNum = (k) => +js.match(new RegExp(k + "\\s*:\\s*(\\d+)"))[1];
 const sqlNum = async (fn) => +(await q(`select public.${fn}() as v`))[0].v;
+const settings = (await q("select public.nomnom_settings() as s"))[0].s;
+const jsSettings = Object.fromEntries([...js.matchAll(/^\s*(\w+):\s*(\d+)/gm)].map(m => [m[1], +m[2]]));
+ok("thresholds.js matches nomnom_settings() key for key", JSON.stringify(Object.keys(jsSettings).sort().map(k => [k, jsSettings[k]])) === JSON.stringify(Object.keys(settings).sort().map(k => [k, settings[k]])), [jsSettings, settings]);
 ok("thresholds.js minPeople matches privacy_min_people()", jsNum("minPeople") === await sqlNum("privacy_min_people") && jsNum("minPeople") === 3, [jsNum("minPeople"), await sqlNum("privacy_min_people")]);
 ok("thresholds.js rangePeople matches privacy_range_min_people()", jsNum("rangePeople") === await sqlNum("privacy_range_min_people") && jsNum("rangePeople") === 5, jsNum("rangePeople"));
 ok("thresholds.js reportsToHide matches review_report_threshold()", jsNum("reportsToHide") === await sqlNum("review_report_threshold") && jsNum("reportsToHide") === 3, jsNum("reportsToHide"));
 // the figures written into the static pages are the same numbers
-const pages = ["index.html", "privacy.html"].map(read).join("\n");
+const pages = ["index.html", "privacy.html", "terms.html"].map(read).join("\n");
 const bad = [...pages.matchAll(/data-pv="(\w+)"[^>]*>([^<]*)</g)].filter(m => String(jsNum(m[1])) !== m[2].trim());
 ok("static page figures match thresholds.js", bad.length === 0 && /data-pv="minPeople"/.test(pages), bad.map(m => m[0]));
 
@@ -75,9 +79,9 @@ ok("the browser cannot lower the floor (p_min_users = 0 or null)", !names(await 
 const A = r.restaurants.find(x => x.name === "Restaurant A"), C = r.restaurants.find(x => x.name === "Restaurant C");
 ok("median across people, one price each", +A.best.median === 300 && A.best.app === "Swiggy" && A.best.contributors === 3, A.best);
 ok("min/max hidden below 5 people", A.best.low === null && A.best.high === null && A.apps.every(a => a.low === null && a.high === null), A.best);
-ok("min/max shown at 5 people", +C.apps.find(a => a.app === "Swiggy").low === 250 && +C.apps.find(a => a.app === "Swiggy").high === 258, C.apps);
+ok("min/max shown at 5 people (rounded to ₹5)", +C.apps.find(a => a.app === "Swiggy").low === 250 && +C.apps.find(a => a.app === "Swiggy").high === 260, C.apps);
 ok("recency is a coarse label, no timestamp", ["today", "this week", "this month", "earlier"].includes(A.best.recency) && !("last" in A.best) && !/\d{4}-\d{2}-\d{2}T/.test(JSON.stringify(r)), A.best);
-ok("ranked by cheapest app: C's magicpin ₹234 first", names(r)[0] === "Restaurant C" && +r.restaurants[0].best.median === 234, r.restaurants.map(x => [x.name, x.best.median]));
+ok("ranked by cheapest app: C's magicpin ₹234 → ₹235 first", names(r)[0] === "Restaurant C" && +r.restaurants[0].best.median === 235, r.restaurants.map(x => [x.name, x.best.median]));
 ok("no 'insufficient' tier any more", r.restaurants.every(x => x.best.confidence === "strong" || x.best.confidence === "limited"), r.restaurants.map(x => x.best.confidence));
 ok("totals count only what is shown", r.contributors === 5 && r.observations === 3 + 3 + 5 + 5 && r.thresholds.min_users === 3 && r.thresholds.range_users === 5, [r.contributors, r.observations, r.thresholds]);
 
@@ -89,7 +93,7 @@ ok("recency labels", lbl[0] === "today" && lbl[1] === "this week" && lbl[2] === 
 // Matching: case, spaces and trailing punctuation do not matter; different menu items never merge
 for (const [u, v, p] of [[1, "Half plate", 110], [2, "  HALF   plate. ", 112], [3, "half plate!", 111]]) await add(u, "Restaurant E", { Swiggy: p }, { variant: v });
 r = await find({ variant: "Half Plate" });
-ok("normalised variants merge into one half-plate result", names(r).join() === "Restaurant E" && +r.restaurants[0].best.median === 111, r.restaurants.map(x => [x.name, x.best.median]));
+ok("normalised variants merge into one half-plate result", names(r).join() === "Restaurant E" && +r.restaurants[0].best.median === 110, r.restaurants.map(x => [x.name, x.best.median]));
 r = await find({ variant: "Full plate" });
 ok("half plate never in full-plate results", !names(r).includes("Restaurant E"), names(r));
 ok("other menu items are offered only with enough people", r.other_variants.length === 1 && r.other_variants[0].variant === "Half Plate" && r.other_variants[0].observations === 3, r.other_variants);
@@ -109,9 +113,9 @@ ok("area search: 3 people shown, 2 hidden", names(r).join() === "Restaurant H", 
 for (const [u, p] of [[1, 150], [2, 152], [3, 151]]) await add(u, "Restaurant M", { Swiggy: p }, { members: ["Swiggy One"], dish: "Veg Roll", variant: "" });
 for (const [u, p] of [[1, 350], [2, 352], [3, 351]]) await add(u, "Restaurant M", { Swiggy: p }, { members: [], dish: "Veg Roll", variant: "" });
 for (const u of [4, 5]) await add(u, "Restaurant M", { Swiggy: 99 }, { members: null, dish: "Veg Roll", variant: "" });
-ok("non-member search ₹351", +(await find({ dish: "veg roll", variant: "" })).restaurants[0].best.median === 351, 0);
+ok("non-member search ₹351 → ₹350", +(await find({ dish: "veg roll", variant: "" })).restaurants[0].best.median === 350, 0);
 r = await find({ dish: "veg roll", variant: "", members: ["swiggy"] });
-ok("member search ₹151; 2 unknown-membership rows are not counted out loud", +r.restaurants[0].best.median === 151 && r.unknown_membership === 0, [r.restaurants[0].best, r.unknown_membership]);
+ok("member search ₹151 → ₹150; 2 unknown-membership rows are not counted out loud", +r.restaurants[0].best.median === 150 && r.unknown_membership === 0, [r.restaurants[0].best, r.unknown_membership]);
 await add(6, "Restaurant M", { Swiggy: 98 }, { members: null, dish: "Veg Roll", variant: "" });
 ok("3 people with unknown membership are reported", (await find({ dish: "veg roll", variant: "", members: ["swiggy"] })).unknown_membership === 3, 0);
 
@@ -128,10 +132,14 @@ await add(3, "Restaurant P", { Swiggy: 200 }, { dish: "Dal Makhani", variant: ""
 s = await pop();
 const dm = s.dishes.find(d => /dal makhani/i.test(d.name));
 ok("popular: 3 people shown with a median price", dm && dm.people === 3 && dm.typical_price === 210, dm);
-ok("popular: ratings hidden until 3 different raters", dm.rating === null && dm.ratings === null, dm);
+ok("popular: ratings hidden until 5 different raters", dm.rating === null && dm.ratings === null, dm);
 await add(4, "Restaurant P", { Swiggy: 200 }, { dish: "Dal Makhani", variant: "", ordered: "Swiggy", price: 220, rating: 4 }); await add(3, "Restaurant P", { Swiggy: 200 }, { dish: "Dal Makhani", variant: "", ordered: "Swiggy", price: 220, rating: 3 });
 s = await pop(); const dm2 = s.dishes.find(d => /dal makhani/i.test(d.name));
-ok("popular: ratings shown once 3 people rated", dm2.ratings === 4 && +dm2.rating === 4.3, dm2);   // 5,4,3 and u1's earlier 5 → (5+5+4+3)/4 = 4.25 → 4.3
+ok("popular: 4 raters is still not enough", dm2.ratings === null && dm2.rating === null, dm2);
+await add(5, "Restaurant P", { Swiggy: 200 }, { dish: "Dal Makhani", variant: "", ordered: "Swiggy", price: 220, rating: 4 });
+s = await pop(); const dm3 = s.dishes.find(d => /dal makhani/i.test(d.name));
+ok("popular: 5 raters → one rating per person, rounded to the half star", dm3.ratings === 5 && +dm3.rating === 4, dm3);   // per person 5,5,3,4,4 → 4.2 → 4.0
+ok("popular: typical price is per person, rounded to ₹5", dm3.typical_price === 220, dm3);   // per person 210,210,225,220,220 → 220
 for (const u of [1, 2, 3]) await add(u, "Restaurant Q", { Swiggy: 120 }, { dish: "Coupon Special", variant: "", ordered: "Swiggy", price: 120, coupon: true });
 ok("popular: coupon entries are not counted", !(await pop()).dishes.some(d => /coupon special/i.test(d.name)), 0);
 ok("popular: all time (days = 0) works", (await pop("Bengaluru", 0)).dishes.length >= 1, 0);
@@ -196,8 +204,8 @@ ok("third distinct report hides it as pending_review", await report(3) === "hidd
 ok("recent_reviews gives a coarse recency, not a date", (await q("select recent_reviews('Bengaluru', null, 30) as r"))[0].r.every(x => ["today", "this week", "this month", "earlier"].includes(x.recency) && !("at" in x)), 0);
 ok("reporting an already hidden review changes nothing", await report(4) === "hidden", 0);
 ok("anon cannot report", /permission denied/.test(await as("anon", null, () => fails(() => db.query("select report_review($1)", [rid]))) || ""), 0);
-await as("authenticated", U(10), () => db.query("update comparisons set review_status = 'ok' where id = $1", [rid]));
-ok("author can't un-hide through the API", await status() === "pending_review", await status());
+const unhide = await as("authenticated", U(10), () => fails(() => db.query("update comparisons set review_status = 'ok' where id = $1", [rid])));
+ok("author can't un-hide through the API (column is not writable)", /permission denied/.test(unhide || "") && await status() === "pending_review", [unhide, await status()]);
 await as("authenticated", U(10), () => db.query("update comparisons set review = 'Bland and cold, honestly.' where id = $1", [rid]));
 ok("editing the text doesn't lift the hide", await status() === "pending_review" && !(await visible()), await status());
 ok("pending_reviews() lists it for the operator", (await q("select * from pending_reviews()")).some(x => x.id === rid && x.reports === 3), await q("select * from pending_reviews()"));
@@ -205,12 +213,109 @@ ok("restore_review puts it back", (await q("select restore_review($1) as r", [ri
 ok("earlier reports no longer count; the same people can't re-report", await report(1) === "already" && await report(2) === "already" && await status() === "ok", await status());
 ok("it takes 3 new accounts to hide it again", await report(5) === "reported" && await report(6) === "reported" && await report(7) === "hidden" && await status() === "pending_review", await status());
 // legacy status keeps working
+await db.exec("select set_config('nomnom.review_status_change', 'on', false)");
 await db.query("update comparisons set review_status = 'reported', review_restored_at = null where id = $1", [rid]);
+await db.exec("select set_config('nomnom.review_status_change', 'off', false)");
 ok("legacy 'reported' rows stay hidden and can be restored", !(await visible()) && (await q("select restore_review($1) as r", [rid]))[0].r === "ok" && await visible(), 0);
 ok("a review with abuse stays hidden even if restored", (await (async () => {
   await db.query("update comparisons set review = 'what an idiot', review_status = 'pending_review' where id = $1", [rid]);   // owner bypasses the trigger? it re-moderates
   return (await q("select restore_review($1) as r", [rid]))[0].r;
 })()) === "hidden", 0);
+
+// ---- 006: the exploits from the critical review
+const city = "Pune";
+const ins = (u, cols) => as("authenticated", U(u), () => db.query(
+  `insert into comparisons (${Object.keys(cols).join(",")}) values (${Object.keys(cols).map((_, i) => "$" + (i + 1)).join(",")}) returning id`,
+  Object.values(cols).map(v => v !== null && typeof v === "object" ? JSON.stringify(v) : v)));
+const row = (extra = {}) => ({ city, dish: "Kathi Roll", restaurant: "Roll Corner", winner: "Swiggy", total: 100, saved: 0, totals: { Swiggy: 100, Zomato: 110 }, ...extra });
+const status2 = async (id) => (await q("select review_status as s, reviewed_at, review_restored_at from comparisons where id = $1", [id]))[0];
+// A/B. moderation columns can't be written
+const myRev = (await ins(11, row({ review: "Soggy and late, would not order again." }))).rows[0].id;
+for (const col of ["review_restored_at = '2999-01-01'", "reviewed_at = '2999-01-01'", "review_status = 'ok'", "created_at = now()", "user_id = '" + U(12) + "'", "totals = '{}'", "names_public = true"]) {
+  const e = await as("authenticated", U(11), () => fails(() => db.query(`update comparisons set ${col} where id = $1`, [myRev])));
+  ok(`author can't write ${col.split(" ")[0]}`, /permission denied/.test(e || ""), e);
+}
+const e3 = await fails(() => ins(11, row({ review: "x y z", review_restored_at: "2999-01-01" })));
+ok("…nor set review_restored_at on insert", /permission denied/.test(e3 || ""), e3);
+// C. the 20-a-day review limit holds
+let posted = 0, limitErr = null;
+for (let i = 0; i < 21; i++) { try { await ins(12, row({ review: "Review number " + i + " was fine." })); posted++; } catch (e) { limitErr = e.message; } }
+ok("20 reviews a day, then a clear error", posted === 20 && /20 reviews a day/.test(limitErr || ""), [posted, limitErr]);
+// D. clear-and-repost keeps a hide
+const reportAs = (u, id) => as("authenticated", U(u), async () => (await q("select report_review($1) as r", [id]))[0].r);
+for (const u of [1, 2, 3]) await reportAs(u, myRev);
+ok("3 reports hide it", (await status2(myRev)).s === "pending_review", await status2(myRev));
+await as("authenticated", U(11), () => db.query("update comparisons set review = null where id = $1", [myRev]));
+await as("authenticated", U(11), () => db.query("update comparisons set review = 'Soggy and late, would not order again.' where id = $1", [myRev]));
+ok("clearing and re-posting the same text keeps it hidden", (await status2(myRev)).s === "pending_review", await status2(myRev));
+// E. reporters: new accounts and a daily limit
+await db.query("insert into auth.users (id, created_at) values ($1, now())", [U(20)]);
+const fresh = (await ins(13, row({ review: "Crisp and hot, good value." }))).rows[0].id;
+ok("accounts younger than a day can't report", await reportAs(20, fresh) === "new", 0);
+const targets = [];
+for (let i = 0; i < 11; i++) targets.push((await ins(14, row({ review: "Plain review " + i + " about the rolls." }))).rows[0].id);
+const results = []; for (const id of targets) results.push(await reportAs(4, id));
+ok("one account can report 10 reviews a day, then 'limit'", results.slice(0, 10).every(x => x === "reported") && results[10] === "limit", results);
+// F. names that fail the filter never reach public figures
+for (const t of ["Call 98765 43210", "+91 98765-43210 for deals", "Join t.me/cheapfood", "bit.ly/xyz deals", "wa.me/919876543210"])
+  ok(`filter catches "${t}"`, (await q("select moderate_review($1) as v", [t]))[0].v === "hidden", 0);
+ok("filter still lets normal names and reviews through", (await q("select moderate_review('Chicken 65 (boneless)') a, moderate_review('Paradise Biryani') b, moderate_review('Hot, on time. 2 plates for 450, worth it.') c"))[0].c === "ok" && (await q("select moderate_review('Chicken 65 (boneless)') a"))[0].a === "ok", 0);
+ok("…and the old .com check now works", (await q("select moderate_review('order from cheapfood.com') v"))[0].v === "hidden", 0);
+for (const u of [1, 2, 3]) await add(u, "Call 98765 43210", { "WhatsApp 98765 43210 50% off": 90, Swiggy: 120 }, { city, dish: "Spam Roll", variant: "", ordered: "Swiggy", price: 120 });
+for (const u of [1, 2, 3]) await db.query("update comparisons set winner = 'WhatsApp 98765 43210 50% off' where user_id = $1 and dish = 'Spam Roll'", [U(u)]);
+const pune = JSON.stringify(await pop(city)) + JSON.stringify(await find({ city, dish: "spam roll", variant: "" })) + JSON.stringify((await q("select value_stats($1, null, 30) as v", [city]))[0].v);
+ok("filtered names appear nowhere in public output", !/98765|WhatsApp|Spam Roll/i.test(pune), pune.slice(0, 300));
+// G. row checks
+const tooMany = Object.fromEntries(Array.from({ length: 13 }, (_, i) => ["App" + i, 100]));
+for (const [label, extra] of [["13 apps", { totals: tooMany }], ["a 41-character app name", { totals: { ["x".repeat(41)]: 100 } }], ["a negative price", { price: -2000000000 }], ["a price above ₹1,00,000", { totals: { Swiggy: 100001 } }], ["a text price", { totals: { Swiggy: "100" } }]]) {
+  const e = await fails(() => ins(15, row(extra)));
+  ok(`rejects ${label}`, /check constraint/.test(e || ""), e);
+}
+// H. logged orders are not dish prices
+for (const u of [5, 6, 7]) await ins(u, row({ dish: "Biryani", restaurant: "Paradise", totals: { Swiggy: 850 }, winner: "Swiggy", ordered_from: "Swiggy", price: 850, source: "log" }));
+ok("'Log an order' totals don't count in Find a deal", (await find({ city, dish: "biryani", variant: "" })).restaurants.length === 0, 0);
+// I. one account can't swing app stats or "cheapest most often"
+for (const u of [1, 2, 3]) await add(u, "Wrap House", { Swiggy: 100, Zomato: 120 }, { city: "Kochi", dish: "Wrap", variant: "" });
+await db.query("update comparisons set winner = 'Swiggy' where city = 'Kochi'");
+await db.query(`insert into comparisons (user_id, city, dish, restaurant, winner, total, saved, totals, members)
+  select $1, 'Kochi', 'Wrap', 'Wrap House', 'Zomato', 100, 0, '{"Swiggy": 400, "Zomato": 100}', '{}' from generate_series(1, 150)`, [U(4)]);
+const kv = (await q("select value_stats('Kochi', null, 30) as v"))[0].v;
+const sw = kv.aggregators.find(a => a.app === "Swiggy"), zo = kv.aggregators.find(a => a.app === "Zomato");
+ok("150 rows from one account count as one person", sw.cheapest_pct === 75 && zo.cheapest_pct === 25 && sw.people === 4, kv.aggregators);
+const kw = await pop("Kochi");
+ok("winners count people, not rows", kw.winners[0].name === "Swiggy" && kw.winners[0].people === 3 && !kw.winners.some(w => w.name === "Zomato"), kw.winners);
+await db.query("insert into comparisons (user_id, city, dish, restaurant, winner, total, saved, totals) select u, 'Kochi', 'Solo', 'Solo Place', 'Ownly', 1, 0, '{\"Ownly\": 1}' from unnest($1::uuid[]) u", [[U(5), U(6), U(7)]]);
+ok("single-app records never count as a win", !(await pop("Kochi")).winners.some(w => w.name === "Ownly"), (await pop("Kochi")).winners);
+// J/K. fixed periods and server-side grading
+ok("odd periods snap to the fixed ones (20 days → 30)", JSON.stringify(await pop("Bengaluru", 20)) === JSON.stringify(await pop("Bengaluru", 30)) && JSON.stringify(await pop("Bengaluru", 2)) === JSON.stringify(await pop("Bengaluru", 7)), 0);
+const g1 = await q("select find_deals('Bengaluru','chicken biryani','full plate',null,1,30,'{}',1,1,1,1) as r"), g2 = await q("select find_deals('Bengaluru','chicken biryani','full plate',null,1,30,'{}',99,99,99,99) as r");
+ok("find_deals ignores the grading numbers the browser sends", JSON.stringify(g1[0].r) === JSON.stringify(g2[0].r), 0);
+// L. long arguments are cheap
+let t0 = Date.now(); await q("select find_deals('Bengaluru', $1, '', null, 1, 30, '{}') as r", ["biryani ".repeat(25000)]);
+ok("a 200 KB dish name returns quickly", Date.now() - t0 < 3000, Date.now() - t0);
+// M/N. honest numbers
+const bv = (await q("select value_stats('Bengaluru', null, 30) as v"))[0].v.best_value;
+ok("best-value contributors are real people counts", bv.every(x => x.contributors <= 14), bv);
+for (const u of [1, 2, 3]) await add(u, "Pizza Place", { Swiggy: 100 }, { city: "Goa", dish: "Pizza", variant: "", ordered: "Swiggy", price: 100 });
+for (const u of [4, 5, 6, 7]) await add(u, "Pizza Place", { Swiggy: 400 }, { city: "Goa", dish: "Pizza", variant: "", qty: 4, ordered: "Swiggy", price: 400 });
+const goa = (await pop("Goa")).dishes;
+ok("typical price is per quantity", goa.find(d => d.name === "Pizza").typical_price === 100 && goa.find(d => d.name === "4 × Pizza").typical_price === 400, goa);
+// O. reviews by area need 3 reviewers
+await ins(8, row({ city: "Agra", area_key: "282001", review: "Only review in this PIN, decent rolls." }));
+ok("a lone reviewer's PIN shows no reviews", (await q("select recent_reviews('Agra', '282001', 10) as r"))[0].r.length === 0 && (await q("select recent_reviews('Agra', null, 10) as r"))[0].r.length === 1, 0);
+// P. contributions from accounts younger than a day don't count yet
+for (const n of [21, 22, 23]) { await db.query("insert into auth.users (id, created_at) values ($1, now())", [U(n)]); await add(n, "New Kid", { Swiggy: 150 }, { city: "Surat", dish: "Khaman", variant: "", ordered: "Swiggy", price: 150 }); }
+ok("brand-new accounts aren't counted yet", (await find({ city: "Surat", dish: "khaman", variant: "" })).restaurants.length === 0 && (await pop("Surat")).dishes.length === 0, 0);
+// Q. grants
+ok("anon can't call report_review; signed-in users can't TRUNCATE",
+  !(await fn("public.report_review(uuid)", "anon")) && !(await q("select has_table_privilege('authenticated', 'public.comparisons', 'truncate') as v"))[0].v, 0);
+ok("helper functions that read reports or the filter are closed", !(await fn("public.review_report_count(uuid,timestamptz)", "anon")) && !(await fn("public.public_name_ok(text)", "authenticated")), 0);
+// R. saves per day
+await db.query("insert into auth.users (id) values ($1)", [U(24)]);
+await db.query(`insert into comparisons (user_id, city, dish, restaurant, winner, total, saved, totals)
+  select $1, 'Nagpur', 'Poha', 'Stall', 'Swiggy', 50, 0, '{"Swiggy": 50}' from generate_series(1, 200)`, [U(24)]);
+const e201 = await fails(() => db.query(`insert into comparisons (user_id, city, dish, restaurant, winner, total, saved, totals) values ($1, 'Nagpur', 'Poha', 'Stall', 'Swiggy', 50, 0, '{"Swiggy": 50}')`, [U(24)]));
+ok("200 saves a day per account, then a clear error", /up to 200 entries a day/.test(e201 || ""), e201);
 
 console.log(fail ? `${fail} FAILED` : "ALL PASS");
 process.exit(fail ? 1 : 0);
